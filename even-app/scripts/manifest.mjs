@@ -30,7 +30,7 @@ writeFileSync(
       package_id: "app.mark.evendotscloud",
       edition: "202601",
       name: "Dots Lens for G2",
-      version: "0.8.0",
+      version: "0.9.0",
       min_sdk_version: "0.0.16",
       entrypoint: "index.html",
       permissions: [

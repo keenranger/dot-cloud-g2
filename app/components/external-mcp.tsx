@@ -111,32 +111,35 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
       <Text as="p">
         {t.count}: {state.connectionCount}
       </Text>
-      <HStack gap={4} wrap="wrap">
-        <Button
-          ref={createButton}
-          label={busy ? t.busy : t.create}
-          isDisabled={busy}
-          onClick={() => void change("POST")}
-        />
-        <Button label={t.revoke} isDisabled={busy} onClick={() => void change("DELETE")} />
-      </HStack>
-      {code && (
-        <div>
-          <TextInput ref={codeField} id="external-mcp-code" label={t.code} value={code.code} isReadOnly />
-          <Text as="p">
-            {t.expires}: {new Date(code.expiresAt).toLocaleTimeString(locale)}
-          </Text>
+      <Button label={t.revoke} isDisabled={busy} onClick={() => void change("DELETE")} />
+      <details>
+        <summary>{t.manual}</summary>
+        <HStack gap={4} wrap="wrap">
           <Button
-            label={t.copy}
-            onClick={() => {
-              void navigator.clipboard.writeText(code.code).then(
-                () => setMessage(t.copied),
-                () => setMessage(t.failed),
-              );
-            }}
+            ref={createButton}
+            label={busy ? t.busy : t.create}
+            isDisabled={busy}
+            onClick={() => void change("POST")}
           />
-        </div>
-      )}
+        </HStack>
+        {code && (
+          <div>
+            <TextInput ref={codeField} id="external-mcp-code" label={t.code} value={code.code} isReadOnly />
+            <Text as="p">
+              {t.expires}: {new Date(code.expiresAt).toLocaleTimeString(locale)}
+            </Text>
+            <Button
+              label={t.copy}
+              onClick={() => {
+                void navigator.clipboard.writeText(code.code).then(
+                  () => setMessage(t.copied),
+                  () => setMessage(t.failed),
+                );
+              }}
+            />
+          </div>
+        )}
+      </details>
       <TextArea
         id="external-dot-prompt"
         label={dashboardCopy.promptLabel}

@@ -4,13 +4,15 @@ The personal Sites plugin is private to its publisher even when its website is p
 
 ## Default user flow
 
-1. A user opens the existing glasses settings website and signs in using its native **Sign in with ChatGPT**.
-2. The user creates a one-time external connection code. The Site requires its trusted signed-in account identity and a same-origin POST. A code is separate from the permanent glasses pairing key, expires in ten minutes, is stored only as a hash, and is replaced by the next code for that account.
-3. In ChatGPT web the user adds the **separate public MCP URL** with OAuth. Account/workspace restrictions on custom MCP connections still apply. They do not add the Sites `/mcp` URL as a generic OAuth connector.
-4. Our authorization service shows the validated client's name/domain, redirect hostname and requested permission. After browser-bound consent, the user pastes the one-time code; the service exchanges it server-to-server with the Site.
-5. The Site atomically consumes the code and issues a revocable, account-scoped relay credential plus a stable opaque subject. Our OAuth service issues its own MCP tokens using the maintained Cloudflare provider. It never reuses the Site's OpenAI client ID, session, ID token, or identity headers.
-6. The public MCP validates OAuth audience and scope, then forwards only the protocol header, JSON body and its own delegated relay credential. The Site derives the owner from that credential and runs the existing owner-scoped tools/events. It ignores client-supplied account identities.
+1. In ChatGPT web, add the separate public MCP URL with OAuth. Account/workspace restrictions on custom MCP connections still apply. Do not add the Sites `/mcp` URL as a generic OAuth connector.
+2. The authorization service displays the validated client, redirect host and permission. Continue in the same tab; there is no code field in the default flow.
+3. Browser-bound consent starts an encrypted upstream transaction and an independent S256 PKCE challenge. The browser goes to the fixed Site `/connect/external` page. The existing native **Sign in with ChatGPT** preserves the return path when sign-in is needed.
+4. The Site shows the signed-in glasses account and permissions. An explicit same-origin Connect POST issues a ten-minute, single-use proof bound to that PKCE challenge and the configured external audience. Cancel creates no proof. GET and sign-in alone grant nothing.
+5. The Site redirects only to the configured public service's `/site/callback`, carrying the proof and transaction state. The public service checks the initiating browser, state, expiry and callback stage, then redeems the proof server-to-server with its verifier. The Site atomically consumes it and returns a revocable, account-scoped relay credential and opaque subject. Missing/wrong verifiers cannot redeem or consume automatic proofs.
+6. Our OAuth service issues its own MCP tokens using the maintained Cloudflare provider and returns to the client's already validated callback. A no-script automatic-return page ends the Site form redirect chain first, so Chrome/Safari do not apply its form-action policy to the client callback; a Continue link is the fallback. The user copies no connection code. The service never reuses the Site's OpenAI client ID, session, ID token, or identity headers.
+7. The public MCP validates OAuth audience and scope, then forwards only the protocol header, JSON body and delegated relay credential. The Site derives the owner from that credential and runs the existing owner-scoped tools/events. Client-supplied identities are ignored.
 
+The Site retains its manual code API under a collapsed advanced control for optional independently configured Google/ChatGPT identity flows. It is not part of the default onboarding. There is one outstanding Site proof per account: starting another approval replaces an unredeemed proof; an interrupted or expired connection must be started again from ChatGPT. Neither creating a connection nor approving its access changes a Dot subscription; only a later explicit subscription does.
 The native Sites login is the identity proof in this default flow; Google and a newly registered OpenAI client are **not required**. Hosted external-account login and a real ChatGPT connection remain acceptance gates, not facts proved by local fixtures.
 
 ## Boundaries and revocation
@@ -19,7 +21,7 @@ The native Sites login is the identity proof in this default flow; Google and a 
 - A Site account still has one `g2` subscription. A new external subscription can replace its current Dot; onboarding explains this.
 - Disconnect external connections in the Site deletes outstanding external codes/grants and the current external subscription, preserving devices, conversations and native subscriptions. A stale subscribe settlement cannot deliver future question events once its grant is absent or expired. An HTTP delivery already in flight cannot be recalled.
 - Removing a plugin/revoking OAuth in ChatGPT does not call the Site's disconnect operation. A previously created event subscription may live until its granted expiry (at most 24 hours); the Site's disconnect action is the immediate stop. This is disclosed in consent, setup and the privacy addendum.
-- The public service persists OAuth metadata and encrypted delegated credentials, not conversation text or microphone audio. Browser responses are not cached. Codes are kept only in page memory and hidden on page hide/expiry; the Site stores their hashes.
+- The public service persists OAuth metadata and encrypted delegated credentials, not conversation text or microphone audio. Browser responses are not cached. Automatic proofs travel only through the fixed callback, with no-referrer/no-store responses and PKCE binding; the Site stores hashes. Legacy manual codes are kept in page memory and hidden on page hide/expiry.
 - OAuth access tokens: one hour. Refresh grants: 30 days. Dynamic client registration: 90 days, renewable through use. OAuth records can remain until expiry after Site-side disconnection.
 
 ## Configuration and publication
@@ -37,7 +39,7 @@ Required public-Worker configuration:
 
 Release order: prepare the signed source/PR; publish the Site's bridge with external setup disabled; deploy and verify the public OAuth service under its confirmed origin; set the matching Site runtime configuration; test with another real account before advertising availability. Preserve Site audience. Do not share personal files or use a company account to publish the personal service.
 
-Publishing still follows `AGENTS.md`: explicit target/action authorization, a reviewable branch/PR, signed commits, and native Sites save/deploy. No GitHub push, Sites publication, Cloudflare resource creation, or customer email was performed during local preparation.
+Publishing still follows `AGENTS.md`: explicit target/action authorization, a reviewable branch/PR, signed commits, and native Sites save/deploy. The existing Site and separate public Worker were published with user authorization on 14 December 2026. Customer email is outside this task.
 
 ## Optional independent identity providers
 
@@ -61,7 +63,7 @@ The public Worker build is a Wrangler **dry run**, explicitly scoped to its own 
 
 Local browser QA uses the native loopback sign-in and disposable data. A temporary local-only MCP origin fixture may be injected for setup controls; remove it before final builds/publication. No fixture URL is shipped in runtime config/UI assets.
 
-Remaining hosted gates: real public metadata/CIMD and token checks, external-account Sites login/code issuance, installation in a second ChatGPT account, `events/subscribe` callback verification, synthetic question → that user's Dot → matching G2 reply, revocation, and owner isolation. No local check establishes physical G2 or hosted D1 behavior.
+Remaining hosted gates: real public metadata/CIMD and token checks, external-account Sites sign-in and automatic approval, installation in a second ChatGPT account, `events/subscribe` callback verification, synthetic question → that user's Dot → matching G2 reply, revocation, and owner isolation. No local check establishes physical G2 or hosted D1 behavior.
 
 References checked on 14 December 2026:
 

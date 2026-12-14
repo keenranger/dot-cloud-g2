@@ -8,17 +8,19 @@ import {
   type AuthRequest,
 } from "@cloudflare/workers-oauth-provider";
 import { ACCESS_SCOPE, RELAY_ORIGIN, loginConfig, publicOrigin, type Env } from "./config.ts";
-import { exchangeIdentityCode, loginUrl, randomValue } from "./identity.ts";
-import { consentPage, escape, pageHeaders } from "./pages.ts";
+import { exchangeIdentityCode, loginUrl, randomValue, s256 } from "./identity.ts";
+import { consentPage, escape, pageHeaders, returnToClient } from "./pages.ts";
 
 type Props = { relayToken: string };
-type Upstream = { verifier: string; nonce: string; linkCode: string };
+type Upstream =
+  | { kind: "identity"; verifier: string; nonce: string; linkCode: string }
+  | { kind: "site"; verifier: string };
 
-async function completeConnection(env: Env, request: AuthRequest, code: string, identity?: string) {
+async function completeConnection(env: Env, request: AuthRequest, code: string, identity?: string, verifier?: string) {
   const exchange = await fetch(`${RELAY_ORIGIN}/api/external-mcp/exchange`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ code, verifier }),
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
@@ -92,12 +94,12 @@ export async function handleAuthorization(request: Request, env: Env) {
         throw new AuthorizationError("invalid_scope", { description: "Request the glasses connection permission" });
       const description = await oauth.describeConsent(original);
       const consent = await oauth.beginConsent(original);
-      const headers = pageHeaders();
+      const login = !env.LOGIN_PROVIDER || env.LOGIN_PROVIDER === "site" ? null : loginConfig(env);
+      const headers = pageHeaders([original.redirectUri, ...(login ? [login.authorization] : [])]);
       consent.headers.forEach((value, name) => {
         if (!headers.has(name)) headers.set(name, value);
       });
-      const label = !env.LOGIN_PROVIDER || env.LOGIN_PROVIDER === "site" ? null : loginConfig(env).label;
-      return new Response(consentPage(description, consent.handle, label), { headers });
+      return new Response(consentPage(description, consent.handle, login?.label ?? null), { headers });
     }
     if (url.pathname === "/authorize" && request.method === "POST") {
       if (request.headers.get("origin") !== publicOrigin(env)) return new Response("Invalid origin", { status: 403 });
@@ -109,51 +111,63 @@ export async function handleAuthorization(request: Request, env: Env) {
         const denied = await oauth.denyConsent(request, handle);
         return new Response(null, { status: 302, headers: denied.headers });
       }
+      const siteLogin = !env.LOGIN_PROVIDER || env.LOGIN_PROVIDER === "site";
       const code = String(form.get("code") ?? "").trim();
-      if (!/^link_[a-f0-9]{64}$/.test(code))
+      if (!siteLogin && !/^link_[a-f0-9]{64}$/.test(code))
         return new Response("Create and paste a current external connection code from your glasses settings.", {
           status: 400,
           headers: pageHeaders(),
         });
       const approved = await oauth.approveConsent(request, handle);
-      // The Site's native Sign in with ChatGPT already authenticated the user who issued this code.
-      // This exchanges our own single-use delegation proof, not a Sites/OpenAI client ID or ID token.
-      if (!env.LOGIN_PROVIDER || env.LOGIN_PROVIDER === "site") {
-        try {
-          const completed = await completeConnection(env, approved.request, code);
-          approved.headers.set("Location", completed.redirectTo);
-          return new Response(null, { status: 302, headers: approved.headers });
-        } catch {
-          const headers = pageHeaders();
-          approved.headers.forEach((value, name) => {
-            if (!headers.has(name)) headers.set(name, value);
-          });
-          return new Response(
-            "Glasses linking failed. Start again with a fresh external connection code from your signed-in glasses settings.",
-            { status: 400, headers },
-          );
-        }
+      if (siteLogin) {
+        const verifier = randomValue();
+        const upstream = await oauth.beginUpstream(approved.request, {
+          data: { kind: "site", verifier } satisfies Upstream,
+          headers: approved.headers,
+        });
+        const destination = new URL("/connect/external", RELAY_ORIGIN);
+        destination.searchParams.set("state", upstream.state);
+        destination.searchParams.set("challenge", await s256(verifier));
+        upstream.headers.set("Location", destination.toString());
+        upstream.headers.set("Referrer-Policy", "no-referrer");
+        return new Response(null, { status: 303, headers: upstream.headers });
       }
       const verifier = randomValue(),
         nonce = randomValue();
       const upstream = await oauth.beginUpstream(approved.request, {
-        data: { verifier, nonce, linkCode: code },
+        data: { kind: "identity", verifier, nonce, linkCode: code } satisfies Upstream,
         headers: approved.headers,
       });
       upstream.headers.set("Location", await loginUrl(env, upstream.state, verifier, nonce));
       return new Response(null, { status: 302, headers: upstream.headers });
     }
-    if (url.pathname === "/login/callback" && request.method === "GET") {
+    if (["/site/callback", "/login/callback"].includes(url.pathname) && request.method === "GET") {
       const resumed = await oauth.finishUpstream<Upstream>(request);
+      const siteCallback = url.pathname === "/site/callback";
+      if (!resumed.data || (siteCallback ? resumed.data.kind !== "site" : resumed.data.kind !== "identity"))
+        return new Response("Wrong sign-in callback. Start again from ChatGPT.", {
+          status: 400,
+          headers: resumed.headers,
+        });
+      resumed.headers.set("Referrer-Policy", "no-referrer");
       if (url.searchParams.has("error")) {
-        resumed.headers.set("Location", authorizationErrorRedirect(resumed.request, "access_denied"));
+        const destination = authorizationErrorRedirect(resumed.request, "access_denied");
+        if (siteCallback) return returnToClient(destination, resumed.headers);
+        resumed.headers.set("Location", destination);
         return new Response(null, { status: 302, headers: resumed.headers });
       }
       try {
         const code = url.searchParams.get("code");
         if (!code || !resumed.data) throw new Error("Missing sign-in transaction");
-        const userId = await exchangeIdentityCode(code, resumed.data.verifier, resumed.data.nonce, env);
-        const completed = await completeConnection(env, resumed.request, resumed.data.linkCode, userId);
+        let completed;
+        if (resumed.data.kind === "site") {
+          if (!/^link_[a-f0-9]{64}$/.test(code)) throw new Error("Invalid Site proof");
+          completed = await completeConnection(env, resumed.request, code, undefined, resumed.data.verifier);
+        } else {
+          const userId = await exchangeIdentityCode(code, resumed.data.verifier, resumed.data.nonce, env);
+          completed = await completeConnection(env, resumed.request, resumed.data.linkCode, userId);
+        }
+        if (siteCallback) return returnToClient(completed.redirectTo, resumed.headers);
         resumed.headers.set("Location", completed.redirectTo);
         return new Response(null, { status: 302, headers: resumed.headers });
       } catch {
@@ -162,15 +176,15 @@ export async function handleAuthorization(request: Request, env: Env) {
         resumed.headers.forEach((value, name) => {
           if (!headers.has(name)) headers.set(name, value);
         });
-        return new Response(
-          "Sign-in or glasses linking failed. Start the plugin connection again with a new external connection code.",
-          { status: 400, headers },
-        );
+        return new Response("Sign-in or glasses linking failed. Start the plugin connection again from ChatGPT.", {
+          status: 400,
+          headers,
+        });
       }
     }
     if (url.pathname === "/" && request.method === "GET")
       return new Response(
-        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dots Lens public connection</title><main><h1>Connect your own Dot and G2</h1><p>In ChatGPT on the web, create a custom MCP plugin using <code>${escape(publicOrigin(env))}/mcp</code> and OAuth. Each user signs in and authorizes their own glasses account. Account and workspace restrictions still apply.</p><p><a href="${RELAY_ORIGIN}">Open glasses settings</a> to make an external connection code.</p></main></html>`,
+        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dots Lens public connection</title><main><h1>Connect your own Dot and G2</h1><p>In ChatGPT on the web, create a custom MCP plugin using <code>${escape(publicOrigin(env))}/mcp</code> and OAuth. Continue to your glasses account, sign in with ChatGPT if needed, and approve. You return to ChatGPT automatically, with no connection code to copy. Account and workspace restrictions still apply.</p><p><a href="${RELAY_ORIGIN}">Open glasses settings</a></p></main></html>`,
         { headers: pageHeaders() },
       );
     return new Response("Not found", { status: 404 });

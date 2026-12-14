@@ -102,6 +102,7 @@ for (const provider of ["google", "site"])
     const jar = new Map();
     let nonce,
       googleChallenge,
+      siteChallenge,
       relayRevoked = false,
       exchangeCount = 0,
       forwarded = 0;
@@ -118,7 +119,10 @@ for (const provider of ["google", "site"])
       }
       if (url === `${relay}/api/external-mcp/exchange`) {
         exchangeCount++;
-        assert.equal(JSON.parse(options.body).code, `link_${"a".repeat(64)}`);
+        const proof = JSON.parse(options.body);
+        assert.equal(proof.code, `link_${"a".repeat(64)}`);
+        if (provider === "site") assert.equal(await s256(proof.verifier), siteChallenge);
+        else assert.equal(proof.verifier, undefined);
         return Response.json({ token: `mcp_${"b".repeat(64)}`, subject: `site_${"c".repeat(64)}` });
       }
       if (url === `${relay}/api/external-mcp`) {
@@ -187,13 +191,17 @@ for (const provider of ["google", "site"])
     assert(!html.includes("<script>client"));
     assert(html.includes("chatgpt.com"));
     const handle = html.match(/name="handle" value="([^"]+)"/)[1];
-    const form = new URLSearchParams({ handle, decision: "approve", code: `link_${"a".repeat(64)}` });
+    const form = new URLSearchParams({
+      handle,
+      decision: "approve",
+      ...(provider === "google" ? { code: `link_${"a".repeat(64)}` } : {}),
+    });
     assert.equal(
       (await request("/authorize", { method: "POST", body: form, headers: { Origin: "https://evil.test" } })).status,
       403,
     );
     const approved = await request("/authorize", { method: "POST", body: form, headers: { Origin: origin } });
-    assert.equal(approved.status, 302, await approved.clone().text());
+    assert.equal(approved.status, provider === "site" ? 303 : 302, await approved.clone().text());
     let completed = approved;
     if (provider === "google") {
       const google = new URL(approved.headers.get("location"));
@@ -207,11 +215,43 @@ for (const provider of ["google", "site"])
       assert.equal((await request(callback)).status, 400, "upstream callback is single use");
     } else {
       assert(html.includes("sign in with ChatGPT"));
+      assert(!html.includes('name="code"'));
+      const site = new URL(approved.headers.get("location"));
+      assert.equal(site.origin, relay);
+      assert.equal(site.pathname, "/connect/external");
+      assert.equal(site.searchParams.has("redirect_uri"), false);
+      siteChallenge = site.searchParams.get("challenge");
+      assert.equal(siteChallenge.length, 43);
+      assert.equal(exchangeCount, 0, "nothing granted before the Site approval");
+      const callback = `/site/callback?state=${site.searchParams.get("state")}&code=link_${"a".repeat(64)}`;
+      assert.equal((await request(callback, {}, false)).status, 400, "callback needs its initiating browser");
+      assert.equal((await request(`/site/callback?state=${"x".repeat(43)}&code=link_${"a".repeat(64)}`)).status, 400);
+      completed = await request(callback);
+      assert.equal(completed.status, 200, await completed.clone().text());
+      const completion = await completed.text();
+      const destination = completion.match(/href="([^"]+)"/)[1].replaceAll("&#38;", "&");
+      assert(completion.includes('http-equiv="refresh"'));
+      completed = new Response(null, { status: 302, headers: { Location: destination } });
+      assert.equal((await request(callback)).status, 400, "callback is single use");
       assert.equal(
         (await request("/authorize", { method: "POST", body: form, headers: { Origin: origin } })).status,
         400,
         "consent is single use",
       );
+      const nextConsent = await request(`/authorize?${params}`);
+      const nextHandle = (await nextConsent.text()).match(/name="handle" value="([^"]+)"/)[1];
+      const next = await request("/authorize", {
+        method: "POST",
+        body: new URLSearchParams({ handle: nextHandle, decision: "approve" }),
+        headers: { Origin: origin },
+      });
+      const nextSite = new URL(next.headers.get("location"));
+      const canceled = await request(`/site/callback?state=${nextSite.searchParams.get("state")}&error=access_denied`);
+      assert.equal(canceled.status, 200);
+      const canceledUrl = new URL((await canceled.text()).match(/href="([^"]+)"/)[1].replaceAll("&#38;", "&"));
+      assert.equal(canceledUrl.origin, "https://chatgpt.com");
+      assert.equal(canceledUrl.searchParams.get("error"), "access_denied");
+      assert.equal(canceledUrl.searchParams.get("state"), "chatgpt-state");
     }
     const redirect = new URL(completed.headers.get("location"));
     assert.equal(redirect.origin, "https://chatgpt.com");

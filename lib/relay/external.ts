@@ -45,7 +45,9 @@ export class ExternalConnections {
     return { configured: true, mcpUrl: `${this.audience}/mcp`, connectionCount: row?.count ?? 0 };
   }
 
-  async issue(owner: string) {
+  async issue(owner: string, challenge?: string) {
+    if (challenge !== undefined && !/^[A-Za-z0-9_-]{43}$/.test(challenge))
+      throw new RelayError(400, "Invalid connection request");
     if (!(await new D1Store(this.db).rateLimit(owner, "external-code", "owner", this.now(), 5, 60_000)))
       throw new RelayError(429, "Too many connection requests");
     if ((await this.state(owner)).connectionCount >= 10)
@@ -60,13 +62,26 @@ export class ExternalConnections {
       this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'external-mcp-code'").bind(owner),
       this.db
         .prepare("INSERT INTO relay_records (owner,kind,id,value,expires_at) VALUES (?,'external-mcp-code',?,?,?)")
-        .bind(owner, await hash(code), JSON.stringify({ audience: this.audience }), expiresAt),
+        .bind(owner, await hash(code), JSON.stringify({ audience: this.audience, challenge }), expiresAt),
     ]);
     return { code, expiresAt: new Date(expiresAt).toISOString() };
   }
 
-  async exchange(code: string) {
+  async exchange(code: string, verifier?: string) {
     if (!/^link_[a-f0-9]{64}$/.test(code)) throw new RelayError(401, "Connection code is invalid or expired");
+    if (verifier !== undefined && !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier))
+      throw new RelayError(401, "Connection code is invalid or expired");
+    const challenge =
+      verifier === undefined
+        ? null
+        : btoa(
+            String.fromCharCode(
+              ...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))),
+            ),
+          )
+            .replaceAll("+", "-")
+            .replaceAll("/", "_")
+            .replaceAll("=", "");
     const token = `mcp_${randomSecret()}`;
     const tokenHash = await hash(token);
     const codeHash = await hash(code);
@@ -75,7 +90,7 @@ export class ExternalConnections {
     const results = await this.db.batch([
       this.db
         .prepare(
-          "INSERT INTO relay_records (owner,kind,id,value,expires_at) SELECT owner,?,?,?,? FROM relay_records AS code WHERE kind = 'external-mcp-code' AND id = ? AND expires_at > ? AND json_extract(value,'$.audience') = ? AND (SELECT COUNT(*) FROM relay_records AS token WHERE token.owner = code.owner AND token.kind = 'external-mcp-token' AND token.expires_at > ?) < 10",
+          "INSERT INTO relay_records (owner,kind,id,value,expires_at) SELECT owner,?,?,?,? FROM relay_records AS code WHERE kind = 'external-mcp-code' AND id = ? AND expires_at > ? AND json_extract(value,'$.audience') = ? AND json_extract(value,'$.challenge') IS ? AND (SELECT COUNT(*) FROM relay_records AS token WHERE token.owner = code.owner AND token.kind = 'external-mcp-token' AND token.expires_at > ?) < 10",
         )
         .bind(
           EXTERNAL_GRANT_KIND,
@@ -85,13 +100,14 @@ export class ExternalConnections {
           codeHash,
           this.now(),
           this.audience,
+          challenge,
           this.now(),
         ),
       this.db
         .prepare(
-          "DELETE FROM relay_records WHERE kind = 'external-mcp-code' AND id = ? AND json_extract(value,'$.audience') = ?",
+          "DELETE FROM relay_records WHERE kind = 'external-mcp-code' AND id = ? AND json_extract(value,'$.audience') = ? AND json_extract(value,'$.challenge') IS ?",
         )
-        .bind(codeHash, this.audience),
+        .bind(codeHash, this.audience, challenge),
     ]);
     if (results[0].meta.changes !== 1) throw new RelayError(401, "Connection code is invalid or expired");
     const grant = await this.db

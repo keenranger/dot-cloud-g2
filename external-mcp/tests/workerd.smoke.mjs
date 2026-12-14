@@ -10,6 +10,7 @@ test("built public MCP in workerd advertises CIMD and authorizes with the Site-i
   const clientId = "https://client.test/mcp.json";
   const configuration = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
   let calls = 0;
+  let siteChallenge;
   const outbound = [];
   const mf = new Miniflare(
     convertV4MiniflareOptions({
@@ -32,7 +33,9 @@ test("built public MCP in workerd advertises CIMD and authorizes with the Site-i
             { headers: { "Cache-Control": "max-age=60" } },
           );
         if (request.url === "https://hey-dots-g2.keenranger.chatgpt.site/api/external-mcp/exchange") {
-          assert.equal((await request.json()).code, `link_${"a".repeat(64)}`);
+          const proof = await request.json();
+          assert.equal(proof.code, `link_${"a".repeat(64)}`);
+          assert.equal(createHash("sha256").update(proof.verifier).digest("base64url"), siteChallenge);
           calls++;
           return Response.json({ token: `mcp_${"b".repeat(64)}`, subject: `site_${"c".repeat(64)}` });
         }
@@ -68,15 +71,32 @@ test("built public MCP in workerd advertises CIMD and authorizes with the Site-i
       method: "POST",
       redirect: "manual",
       headers: { Origin: origin, Cookie: cookies },
-      body: new URLSearchParams({ handle, decision: "approve", code: `link_${"a".repeat(64)}` }),
+      body: new URLSearchParams({ handle, decision: "approve" }),
     });
     assert.equal(
       authorized.status,
-      302,
+      303,
       `${await authorized.clone().text()} (calls=${calls}; paths=${outbound.join(",")})`,
     );
+    assert.equal(calls, 0);
+    assert(!html.includes('name="code"'));
+    const site = new URL(authorized.headers.get("location"));
+    assert.equal(site.pathname, "/connect/external");
+    siteChallenge = site.searchParams.get("challenge");
+    const upstreamCookies = authorized.headers
+      .getSetCookie()
+      .map((c) => c.split(";")[0])
+      .join("; ");
+    const completed = await mf.dispatchFetch(
+      `${origin}/site/callback?state=${site.searchParams.get("state")}&code=link_${"a".repeat(64)}`,
+      {
+        redirect: "manual",
+        headers: { Cookie: upstreamCookies },
+      },
+    );
+    assert.equal(completed.status, 200, await completed.clone().text());
     assert.equal(calls, 1);
-    const callback = new URL(authorized.headers.get("location"));
+    const callback = new URL((await completed.text()).match(/href="([^"]+)"/)[1].replaceAll("&#38;", "&"));
     assert.equal(callback.searchParams.get("state"), "test-state");
     const token = await mf.dispatchFetch(`${origin}/oauth/token`, {
       method: "POST",

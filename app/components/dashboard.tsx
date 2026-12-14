@@ -653,12 +653,12 @@ export default function Dashboard({ displayName, locale }: { displayName: string
               <Text as="p" color="secondary">
                 {t.dotBody}
               </Text>
-              <Text as="p" color="secondary">
-                {t.dotAvailability}
-              </Text>
               <ExternalMcp locale={locale} />
               <details>
                 <summary>{t.nativeConnection}</summary>
+                <Text as="p" color="secondary">
+                  {t.dotAvailability}
+                </Text>
                 <HStack gap={4} wrap="wrap">
                   <Link as="a" href={DOT_PLUGIN_URL} target="_blank" rel="noopener noreferrer" hasUnderline>
                     {t.openPlugin}

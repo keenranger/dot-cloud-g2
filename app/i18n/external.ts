@@ -1,7 +1,8 @@
 import type { Locale } from "@/lib/locale";
 const en = {
   title: "Connect an external account",
-  body: "Create a custom MCP plugin in ChatGPT on the web using this address and OAuth. During sign-in, paste a one-time code created here to authorize your own glasses account. Each glasses account supports one Dot subscription; a new subscription can replace its current Dot.",
+  manual: "Manual connection code (advanced)",
+  body: "Create a custom MCP plugin in ChatGPT on the web using this address and OAuth. Continue to your glasses account, sign in if needed, and approve to return to ChatGPT automatically. No connection code to copy. Each glasses account supports one Dot subscription; a new subscription can replace its current Dot.",
   address: "Public MCP address",
   create: "Create external connection code",
   code: "One-time external connection code",
@@ -10,7 +11,7 @@ const en = {
   revoke: "Disconnect external connections",
   busy: "Please wait…",
   permission:
-    "This authorizes access to your pending questions, question events, glasses replies/messages and the existing retention action. The code expires in 10 minutes; access lasts up to 90 days. Disconnecting here stops future calls and question events. Removing the plugin in ChatGPT alone may leave an existing event subscription until it expires. This is separate from your glasses pairing key.",
+    "This authorizes access to your pending questions, question events, glasses replies/messages and the existing retention action. Access lasts up to 90 days. Disconnecting here stops future calls and question events. Removing the plugin in ChatGPT alone may leave an existing event subscription until it expires. This is separate from your glasses pairing key.",
   count: "Active external connections",
   failed: "Could not update the connection. Check your sign-in and try again.",
   disconnected: "External connections disconnected.",
@@ -21,7 +22,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   en,
   ko: {
     title: "다른 계정의 Dot 연결",
-    body: "ChatGPT 웹에서 아래 주소와 OAuth로 사용자 지정 MCP 플러그인을 만드세요. 로그인할 때 여기서 만든 일회용 코드를 붙여 넣으면 내 안경 계정에만 접근을 허용합니다. 안경 계정 하나에는 Dot 구독 하나만 지원하므로 새 구독이 기존 Dot을 대체할 수 있습니다.",
+    manual: "수동 연결 코드 (고급)",
+    body: "ChatGPT 웹에서 아래 주소와 OAuth로 사용자 지정 MCP 플러그인을 만드세요. 내 안경 계정으로 이동해 로그인하고 승인하면 ChatGPT로 자동 복귀합니다. 연결 코드를 복사할 필요가 없습니다. 안경 계정 하나에는 Dot 구독 하나만 지원하므로 새 구독이 기존 Dot을 대체할 수 있습니다.",
     address: "공개 MCP 주소",
     create: "외부 연결 코드 만들기",
     code: "일회용 외부 연결 코드",
@@ -30,7 +32,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "외부 연결 모두 해제",
     busy: "처리 중…",
     permission:
-      "대기 중인 질문 읽기, 새 질문 이벤트 구독, 안경 답변·메시지 전송과 기존 보존 정책 실행을 허용합니다. 코드는 10분 뒤 만료되고 접근 권한은 최대 90일 유지됩니다. 여기서 연결을 해제하면 이후 도구 호출과 질문 이벤트가 중단됩니다. ChatGPT에서 플러그인만 지우면 기존 이벤트 구독은 만료까지 남을 수 있습니다. 안경 페어링 키와는 별개입니다.",
+      "대기 중인 질문 읽기, 새 질문 이벤트 구독, 안경 답변·메시지 전송과 기존 보존 정책 실행을 허용합니다. 접근 권한은 최대 90일 유지됩니다. 여기서 연결을 해제하면 이후 도구 호출과 질문 이벤트가 중단됩니다. ChatGPT에서 플러그인만 지우면 기존 이벤트 구독은 만료까지 남을 수 있습니다. 안경 페어링 키와는 별개입니다.",
     count: "활성 외부 연결",
     failed: "연결을 변경하지 못했습니다. 로그인 상태를 확인하고 다시 시도하세요.",
     disconnected: "외부 연결을 해제했습니다.",
@@ -39,7 +41,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   de: {
     title: "Ein externes Konto verbinden",
-    body: "Erstelle in ChatGPT im Web mit dieser Adresse und OAuth ein eigenes MCP-Plugin. Füge bei der Anmeldung einen hier erstellten Einmalcode ein, um nur dein Brillenkonto freizugeben. Pro Brillenkonto ist ein Dot-Abonnement möglich; ein neues kann das bisherige ersetzen.",
+    manual: "Manueller Verbindungscode (erweitert)",
+    body: "Erstelle in ChatGPT im Web mit dieser Adresse und OAuth ein eigenes MCP-Plugin. Gehe zu deinem Brillenkonto, melde dich bei Bedarf an und bestätige. Du kehrst automatisch zu ChatGPT zurück, ohne einen Code zu kopieren. Pro Brillenkonto ist ein Dot-Abonnement möglich; ein neues kann das bisherige ersetzen.",
     address: "Öffentliche MCP-Adresse",
     create: "Externen Verbindungscode erstellen",
     code: "Einmaliger externer Verbindungscode",
@@ -48,7 +51,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "Externe Verbindungen trennen",
     busy: "Bitte warten…",
     permission:
-      "Erlaubt offene Fragen zu lesen, Frageereignisse zu abonnieren, Antworten und Nachrichten an die Brille zu senden und die bestehende Aufbewahrungsregel anzuwenden. Der Code gilt 10 Minuten, der Zugriff bis zu 90 Tage. Trennen hier stoppt weitere Aufrufe und Frageereignisse. Das Entfernen des Plugins in ChatGPT allein kann ein bestehendes Ereignisabonnement bis zum Ablauf bestehen lassen. Dies ist kein Brillen-Kopplungsschlüssel.",
+      "Erlaubt offene Fragen zu lesen, Frageereignisse zu abonnieren, Antworten und Nachrichten an die Brille zu senden und die bestehende Aufbewahrungsregel anzuwenden. Der Zugriff gilt bis zu 90 Tage. Trennen hier stoppt weitere Aufrufe und Frageereignisse. Das Entfernen des Plugins in ChatGPT allein kann ein bestehendes Ereignisabonnement bis zum Ablauf bestehen lassen. Dies ist kein Brillen-Kopplungsschlüssel.",
     count: "Aktive externe Verbindungen",
     failed: "Verbindung konnte nicht geändert werden. Prüfe die Anmeldung und versuche es erneut.",
     disconnected: "Externe Verbindungen getrennt.",
@@ -57,7 +60,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   es: {
     title: "Conectar una cuenta externa",
-    body: "Crea un plugin MCP personalizado en ChatGPT web con esta dirección y OAuth. Al iniciar sesión, pega un código de un solo uso creado aquí para autorizar solo tu cuenta de gafas. Cada cuenta admite una suscripción de Dot; una nueva puede sustituir a la actual.",
+    manual: "Código manual (avanzado)",
+    body: "Crea un plugin MCP personalizado en ChatGPT web con esta dirección y OAuth. Continúa a tu cuenta de gafas, inicia sesión si hace falta y aprueba para volver automáticamente a ChatGPT, sin copiar códigos. Cada cuenta admite una suscripción de Dot; una nueva puede sustituir a la actual.",
     address: "Dirección MCP pública",
     create: "Crear código de conexión externa",
     code: "Código externo de un solo uso",
@@ -66,7 +70,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "Desconectar conexiones externas",
     busy: "Espera…",
     permission:
-      "Permite leer preguntas pendientes, suscribirse a preguntas, enviar respuestas y mensajes a las gafas y aplicar la política de conservación existente. El código caduca en 10 minutos y el acceso dura hasta 90 días. Desconectar aquí detiene las llamadas y eventos futuros. Eliminar solo el plugin de ChatGPT puede mantener una suscripción hasta que caduque. Es independiente de la clave de emparejamiento.",
+      "Permite leer preguntas pendientes, suscribirse a preguntas, enviar respuestas y mensajes a las gafas y aplicar la política de conservación existente. El acceso dura hasta 90 días. Desconectar aquí detiene las llamadas y eventos futuros. Eliminar solo el plugin de ChatGPT puede mantener una suscripción hasta que caduque. Es independiente de la clave de emparejamiento.",
     count: "Conexiones externas activas",
     failed: "No se pudo cambiar la conexión. Comprueba tu sesión e inténtalo de nuevo.",
     disconnected: "Conexiones externas desconectadas.",
@@ -75,7 +79,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   fr: {
     title: "Connecter un compte externe",
-    body: "Créez un plugin MCP personnalisé dans ChatGPT sur le Web avec cette adresse et OAuth. À la connexion, collez un code à usage unique créé ici pour autoriser uniquement votre compte de lunettes. Un seul abonnement Dot est pris en charge par compte ; un nouveau peut remplacer l’actuel.",
+    manual: "Code manuel (avancé)",
+    body: "Créez un plugin MCP personnalisé dans ChatGPT sur le Web avec cette adresse et OAuth. Accédez à votre compte de lunettes, connectez-vous si nécessaire et approuvez pour revenir automatiquement à ChatGPT, sans copier de code. Un seul abonnement Dot est pris en charge par compte ; un nouveau peut remplacer l’actuel.",
     address: "Adresse MCP publique",
     create: "Créer un code de connexion externe",
     code: "Code externe à usage unique",
@@ -84,7 +89,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "Déconnecter les connexions externes",
     busy: "Veuillez patienter…",
     permission:
-      "Autorise la lecture des questions en attente, les événements de questions, l’envoi de réponses et messages aux lunettes et l’application de la règle de conservation existante. Le code expire après 10 minutes, l’accès dure au plus 90 jours. Déconnecter ici arrête les futurs appels et événements. Retirer uniquement le plugin de ChatGPT peut laisser un abonnement actif jusqu’à son expiration. Ce code est distinct de la clé d’appairage.",
+      "Autorise la lecture des questions en attente, les événements de questions, l’envoi de réponses et messages aux lunettes et l’application de la règle de conservation existante. L’accès dure au plus 90 jours. Déconnecter ici arrête les futurs appels et événements. Retirer uniquement le plugin de ChatGPT peut laisser un abonnement actif jusqu’à son expiration. Ce code est distinct de la clé d’appairage.",
     count: "Connexions externes actives",
     failed: "Impossible de modifier la connexion. Vérifiez votre session et réessayez.",
     disconnected: "Connexions externes déconnectées.",
@@ -93,7 +98,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   it: {
     title: "Collega un account esterno",
-    body: "Crea un plugin MCP personalizzato in ChatGPT sul Web usando questo indirizzo e OAuth. Durante l’accesso incolla un codice monouso creato qui per autorizzare solo il tuo account degli occhiali. Ogni account supporta un abbonamento Dot; uno nuovo può sostituire quello attuale.",
+    manual: "Codice manuale (avanzato)",
+    body: "Crea un plugin MCP personalizzato in ChatGPT sul Web usando questo indirizzo e OAuth. Vai al tuo account degli occhiali, accedi se necessario e approva per tornare automaticamente a ChatGPT, senza copiare codici. Ogni account supporta un abbonamento Dot; uno nuovo può sostituire quello attuale.",
     address: "Indirizzo MCP pubblico",
     create: "Crea codice di connessione esterna",
     code: "Codice esterno monouso",
@@ -102,7 +108,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "Disconnetti connessioni esterne",
     busy: "Attendi…",
     permission:
-      "Consente di leggere domande in attesa, iscriversi agli eventi, inviare risposte e messaggi agli occhiali e applicare la regola di conservazione esistente. Il codice scade dopo 10 minuti e l’accesso dura fino a 90 giorni. La disconnessione qui interrompe chiamate ed eventi futuri. Rimuovere solo il plugin da ChatGPT può lasciare un abbonamento attivo fino alla scadenza. Non è la chiave di abbinamento degli occhiali.",
+      "Consente di leggere domande in attesa, iscriversi agli eventi, inviare risposte e messaggi agli occhiali e applicare la regola di conservazione esistente. L’accesso dura fino a 90 giorni. La disconnessione qui interrompe chiamate ed eventi futuri. Rimuovere solo il plugin da ChatGPT può lasciare un abbonamento attivo fino alla scadenza. Non è la chiave di abbinamento degli occhiali.",
     count: "Connessioni esterne attive",
     failed: "Impossibile modificare la connessione. Controlla l’accesso e riprova.",
     disconnected: "Connessioni esterne disconnesse.",
@@ -111,7 +117,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   ja: {
     title: "外部アカウントを接続",
-    body: "ChatGPTのWeb版で、このアドレスとOAuthを使ってカスタムMCPプラグインを作成してください。ログイン時にここで発行したワンタイムコードを貼り付け、自分のメガネのアカウントだけを許可します。各アカウントのDot購読は1つなので、新しい購読が現在のDotを置き換える場合があります。",
+    manual: "手動接続コード（詳細）",
+    body: "ChatGPTのWeb版で、このアドレスとOAuthを使ってカスタムMCPプラグインを作成してください。メガネのアカウントに進み、必要に応じてログインして承認するとChatGPTに自動で戻ります。コードのコピーは不要です。各アカウントのDot購読は1つなので、新しい購読が現在のDotを置き換える場合があります。",
     address: "公開MCPアドレス",
     create: "外部接続コードを作成",
     code: "外部接続ワンタイムコード",
@@ -120,7 +127,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "外部接続をすべて解除",
     busy: "処理中…",
     permission:
-      "未回答の質問の閲覧、質問イベントの購読、メガネへの返信・メッセージ送信、既存の保存ポリシーの実行を許可します。コードは10分、アクセスは最大90日で期限切れになります。ここで解除すると今後の呼び出しと質問イベントが停止します。ChatGPTでプラグインを削除するだけでは、イベント購読が期限まで残る場合があります。メガネのペアリングキーとは別です。",
+      "未回答の質問の閲覧、質問イベントの購読、メガネへの返信・メッセージ送信、既存の保存ポリシーの実行を許可します。アクセスは最大90日で期限切れになります。ここで解除すると今後の呼び出しと質問イベントが停止します。ChatGPTでプラグインを削除するだけでは、イベント購読が期限まで残る場合があります。メガネのペアリングキーとは別です。",
     count: "有効な外部接続",
     failed: "接続を変更できませんでした。ログイン状態を確認して再試行してください。",
     disconnected: "外部接続を解除しました。",
@@ -129,7 +136,8 @@ export const externalCopy: Record<Locale, typeof en> = {
   },
   zh: {
     title: "连接外部账号",
-    body: "在ChatGPT网页版中使用此地址和OAuth创建自定义MCP插件。登录时粘贴在此生成的一次性代码，仅授权你自己的眼镜账号。每个眼镜账号只支持一个Dot订阅，新订阅可能替换现有Dot。",
+    manual: "手动连接代码（高级）",
+    body: "在ChatGPT网页版中使用此地址和OAuth创建自定义MCP插件。进入眼镜账号，按需登录并批准，即可自动返回ChatGPT，无需复制代码。每个眼镜账号只支持一个Dot订阅，新订阅可能替换现有Dot。",
     address: "公开MCP地址",
     create: "生成外部连接代码",
     code: "一次性外部连接代码",
@@ -138,7 +146,7 @@ export const externalCopy: Record<Locale, typeof en> = {
     revoke: "断开全部外部连接",
     busy: "处理中…",
     permission:
-      "允许读取待回答问题、订阅问题事件、向眼镜发送回复和消息，以及执行现有保留策略。代码10分钟后过期，访问权限最长保留90天。在此断开连接会停止后续调用和问题事件。仅在ChatGPT删除插件，已有事件订阅仍可能保留至到期。这与眼镜配对密钥不同。",
+      "允许读取待回答问题、订阅问题事件、向眼镜发送回复和消息，以及执行现有保留策略。访问权限最长保留90天。在此断开连接会停止后续调用和问题事件。仅在ChatGPT删除插件，已有事件订阅仍可能保留至到期。这与眼镜配对密钥不同。",
     count: "有效外部连接",
     failed: "无法更改连接。请检查登录状态后重试。",
     disconnected: "外部连接已断开。",

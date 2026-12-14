@@ -93,6 +93,9 @@ export default async function Home({ searchParams }: Props) {
                 <Text as="p" color="secondary">
                   {t.signInBody}
                 </Text>
+                <Text as="p" color="secondary">
+                  {copy[locale].dashboard.dotAvailability}
+                </Text>
               </VStack>
               <Button
                 as="a"

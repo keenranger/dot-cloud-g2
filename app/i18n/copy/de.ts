@@ -112,9 +112,14 @@ export const de: Copy = {
     dotTitle: "Schritt 2: ChatGPT Dot verbinden",
     dotBody:
       "So hört dein Dot deine Fragen und antwortet auf deiner Brille. Für diesen Schritt brauchst du den Verbindungsschlüssel nicht.",
+    dotAvailability:
+      "Pro- und persönliche ChatGPT-Konten können dieses auf Sites gehostete Plugin derzeit nicht mit anderen Nutzern teilen. Eine öffentliche Website gewährt keinen Plugin-Zugriff. Wenn das Plugin fehlt oder eine OAuth-Client-ID verlangt, halte hier an. Die Einrichtungsnachricht erneut zu senden installiert es nicht.",
+    openPlugin: "ChatGPT-Plugin öffnen",
+    nativeConnection: "Mit dem bestehenden Plugin verbinden",
+    connectionHelp: "Hilfe zu Zugriffsrechten",
     dotSteps: [
-      "Öffne ChatGPT auf einem Computer im Webbrowser, füge die Adresse unten als benutzerdefinierten Connector hinzu und installiere ihn. Überspringe das, wenn du ihn schon hinzugefügt hast.",
-      "Sende deinem Dot die Einrichtungsnachricht unten. Danach kannst du mit demselben Dot in der ChatGPT-App auf dem Handy weitersprechen.",
+      "Öffne das Plugin unten in ChatGPT im Web. Installiere und verbinde es nur, wenn dein Konto Zugriff hat. Eigentümer finden es auch unter Persönlich → Von dir erstellt.",
+      "Sende deinem Dot die Nachricht unten erst, wenn die Plugin-Werkzeuge verfügbar sind. Eine Einladung oder ein Verbindungsschlüssel allein installiert das Plugin nicht.",
     ],
     mcpAddress: "Connector-Adresse (MCP)",
     promptLabel: "Einrichtungsnachricht für Dot",

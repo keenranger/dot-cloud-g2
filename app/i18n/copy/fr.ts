@@ -112,9 +112,14 @@ export const fr: Copy = {
     dotTitle: "Étape 2 : connecter ChatGPT Dot",
     dotBody:
       "Votre Dot pourra ainsi entendre vos questions et répondre sur vos lunettes. La clé de connexion n’est pas nécessaire pour cette étape.",
+    dotAvailability:
+      "Les comptes Pro et personnels ChatGPT ne peuvent actuellement pas partager ce plugin hébergé sur Sites avec d’autres utilisateurs. Un site public ne donne pas accès au plugin. Si le plugin manque ou demande un identifiant client OAuth, arrêtez-vous ici. Répéter le message ne l’installe pas.",
+    openPlugin: "Ouvrir le plugin ChatGPT",
+    nativeConnection: "Se connecter avec le plugin existant",
+    connectionHelp: "Aide sur les accès",
     dotSteps: [
-      "Sur un ordinateur, ouvrez ChatGPT dans un navigateur web, ajoutez l’adresse ci-dessous comme connecteur personnalisé et installez-le. Passez cette étape si vous l’avez déjà ajouté.",
-      "Envoyez à votre Dot le message de configuration ci-dessous. Ensuite, vous pouvez continuer à parler au même Dot dans l’application mobile ChatGPT.",
+      "Ouvrez le plugin ci-dessous dans ChatGPT sur le Web. Installez-le et connectez-le seulement si votre compte y a accès. Les propriétaires le trouvent aussi sous Personnel → Créés par vous.",
+      "Lorsque les outils du plugin sont disponibles, envoyez à votre Dot le message ci-dessous. Une invitation ou une clé de connexion n’installe pas le plugin.",
     ],
     mcpAddress: "Adresse du connecteur (MCP)",
     promptLabel: "Message de configuration pour Dot",

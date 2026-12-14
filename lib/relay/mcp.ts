@@ -79,14 +79,30 @@ export const eventDefinition = {
   },
 };
 const serverInfo = { name: "even-g2-cloud-relay", version: "0.1.0" };
+// Compatibility for initialize-based clients. Sites discovery/events retain their own protocol below.
+export const INITIALIZE_PROTOCOL = "2025-06-18";
 export async function dispatch(
   relay: Relay,
   owner: string,
   method: string,
   params: unknown,
   sttConfigured = false,
+  externalGrant?: string,
 ): Promise<unknown> {
   switch (method) {
+    case "initialize": {
+      z.object({
+        protocolVersion: z.string().min(1).max(64),
+        capabilities: z.record(z.unknown()),
+        clientInfo: z.object({ name: z.string().min(1).max(128), version: z.string().max(64) }).passthrough(),
+      })
+        .passthrough()
+        .parse(params);
+      // Negotiate the version supported by this compatibility path. An incompatible client must disconnect.
+      return { protocolVersion: INITIALIZE_PROTOCOL, capabilities: { tools: {}, events: {} }, serverInfo };
+    }
+    case "ping":
+      return {};
     case "server/discover":
       return {
         supportedVersions: ["2026-07-28"],
@@ -99,7 +115,7 @@ export async function dispatch(
     case "events/list":
       return { events: [eventDefinition] };
     case "events/subscribe":
-      return relay.subscribe(owner, params);
+      return relay.subscribe(owner, params, externalGrant);
     case "events/unsubscribe":
       return relay.unsubscribe(owner, params);
     case "tools/call": {

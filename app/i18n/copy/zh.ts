@@ -107,9 +107,14 @@ export const zh: Copy = {
 
     dotTitle: "第 2 步：连接 ChatGPT Dot",
     dotBody: "这样你的 Dot 就能听到你的问题，并在眼镜上回复。此步骤不需要连接密钥。",
+    dotAvailability:
+      "目前，ChatGPT Pro及个人账户无法将此Sites托管插件分享给其他用户。公开网站并不授予插件访问权限。如果插件不可用或要求OAuth客户端ID，请在此停止；重复发送设置消息不会安装插件。",
+    openPlugin: "打开ChatGPT插件",
+    nativeConnection: "使用现有插件连接",
+    connectionHelp: "连接权限说明",
     dotSteps: [
-      "在电脑的网页浏览器中打开 ChatGPT，将下方地址添加为自定义连接器并安装。如果已经添加过，请跳过此步。",
-      "将下方的设置消息发送给你的 Dot。之后，你可以在 ChatGPT 手机应用中继续与同一个 Dot 对话。",
+      "在ChatGPT网页版打开下方插件，仅在你的账户有权限时安装并连接。所有者也可在“个人 → 由你创建”中找到它。",
+      "插件工具可用后，再向Dot发送下方设置消息。邀请或连接密钥本身不会安装插件。",
     ],
     mcpAddress: "连接器（MCP）地址",
     promptLabel: "发给 Dot 的设置消息",

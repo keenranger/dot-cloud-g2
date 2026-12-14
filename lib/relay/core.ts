@@ -42,7 +42,7 @@ export interface Store {
   revokeDevices(owner: string, deviceId?: string): Promise<void>;
   rateLimit(owner: string, scope: string, id: string, now: number, limit: number, windowMs: number): Promise<boolean>;
 }
-export type Destination = { id: string; url: string; secret: string; expiresAt: number };
+export type Destination = { id: string; url: string; secret: string; expiresAt: number; externalGrant?: string };
 export type Transport = (
   destination: Destination,
   id: string,
@@ -394,7 +394,13 @@ export class Relay {
   }
   private async subscription(owner: string): Promise<Destination | null> {
     const record = await this.store.get(owner, "subscription", "g2");
-    return record && record.expires_at! > this.now() ? JSON.parse(record.value) : null;
+    if (!record || record.expires_at! <= this.now()) return null;
+    const destination: Destination = JSON.parse(record.value);
+    if (destination.externalGrant) {
+      const grant = await this.store.get(owner, "external-mcp-token", destination.externalGrant);
+      if (!grant || grant.expires_at! <= this.now()) return null;
+    }
+    return destination;
   }
   async status(owner: string, sttConfigured = false) {
     const cutoff = this.cutoff();
@@ -449,7 +455,7 @@ export class Relay {
     }
     return summary;
   }
-  async subscribe(owner: string, input: unknown) {
+  async subscribe(owner: string, input: unknown, externalGrant?: string) {
     const params = subscribeInput.parse(input);
     callbackUrl(params.delivery.url);
     secretBytes(params.delivery.secret);
@@ -460,6 +466,7 @@ export class Relay {
       url: params.delivery.url,
       secret: params.delivery.secret,
       expiresAt: this.now() + Math.min(86_400_000, Math.max(60_000, params.ttlMs ?? 3_600_000)),
+      ...(externalGrant ? { externalGrant } : {}),
     };
     const challenge = crypto.randomUUID();
     let response: { status: number; body: string };
@@ -482,6 +489,10 @@ export class Relay {
       /* A non-JSON body cannot echo the challenge. */
     }
     if (echoed !== challenge) throw new CallbackEndpointError("challenge_failed");
+    if (externalGrant) {
+      const grant = await this.store.get(owner, "external-mcp-token", externalGrant);
+      if (!grant || grant.expires_at! <= this.now()) throw new RelayError(401, "External connection was disconnected");
+    }
     const record = this.record(owner, "subscription", "g2", destination, destination.expiresAt);
     const installed = previous
       ? await this.store.compareAndSwap(record, previous.value)
@@ -559,6 +570,10 @@ export class Relay {
     }
     // The awaits above can cross the retention boundary; the claim still holds this exact record, so recheck the clock.
     if (value.createdAt <= this.cutoff()) return claimed;
+    if (sub.externalGrant) {
+      const grant = await this.store.get(owner, "external-mcp-token", sub.externalGrant);
+      if (!grant || grant.expires_at! <= this.now()) return claimed;
+    }
     let accepted = false;
     let category: DeliveryOutcome["category"];
     let httpStatus: number | null = null;

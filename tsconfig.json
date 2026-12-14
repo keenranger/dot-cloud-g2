@@ -46,6 +46,7 @@
     "node_modules",
     "examples",
     "even-app",
+    "external-mcp",
     "dist",
     ".vinext",
     ".wrangler",

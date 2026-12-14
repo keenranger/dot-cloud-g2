@@ -10,14 +10,13 @@ export const zh: Copy = {
     headerNote: "适用于 EVEN G2 × CHATGPT DOT",
     language: "语言",
     signOut: "退出登录",
-    eyebrow: "无需拿出手机即可提问",
-    titleLines: ["在眼镜上提问，", "直接在眼镜上阅读 Dot 的回复。"],
+    titleLines: ["戴着眼镜提问，", "直接阅读回答。"],
+    question: "用意大利语怎么说谢谢？",
     intro: "通过 Even G2 与你的 ChatGPT Dot 对话，并在镜片上阅读回答。",
     needs:
       "你需要：已连接到手机上 Even Hub 应用的 G2、用于一次性设置的电脑浏览器中的 ChatGPT，以及（如需语音提问）一个 Soniox 账户。",
     flowLabel: "使用方式",
     flow: ["在 G2 上说话", "Dot 回答", "在 G2 上阅读"],
-    signInEyebrow: "开始使用",
     signInTitle: "登录以设置你的眼镜",
     signInBody: "使用你的 ChatGPT 账户登录，即可配对 G2 并连接 Dot。电脑上无需安装任何东西。",
     signIn: "使用 ChatGPT 登录",
@@ -62,7 +61,7 @@ export const zh: Copy = {
     devices: "已配对的眼镜",
     deviceCount: (n) => `${n} 副`,
     dot: "Dot",
-    dotSubscribed: "正在收听",
+    dotSubscribed: "已订阅",
     dotWaiting: "尚未连接",
     pending: "等待 Dot 回答的问题",
     pendingCount: (n) => `${n} 个`,
@@ -81,7 +80,11 @@ export const zh: Copy = {
       `最近发送给 Dot 的问题：${label}，${at}。等待回复：${awaiting} 个。等待重试：${retrying} 个。已停止重试：${stopped} 个。“已收到”表示 Dot 收到了问题，并不表示它已回答，也不表示回答已显示在你的眼镜上。`,
 
     pairTitle: "第 1 步：配对眼镜",
-    pairBody: `在手机上的 Even Hub 应用中打开 ${PRODUCT_NAME}，输入下方的服务器地址和连接密钥。请保持 G2 与手机连接。此步骤与 ChatGPT 登录相互独立。`,
+    pairSteps: [
+      `将 G2 连接到手机，在 Even Hub 中打开 ${PRODUCT_NAME}。`,
+      "在此创建或查看连接密钥，仅将它粘贴到手机上的连接密钥栏中。",
+      "确认服务器地址与下方一致，不要加 /mcp。在手机上点按连接，然后在这里刷新状态。",
+    ],
     serverAddress: "服务器地址",
     addressPending: "正在获取地址…",
     keyHelp:
@@ -120,9 +123,13 @@ export const zh: Copy = {
     promptLabel: "发给 Dot 的设置消息",
     copyPrompt: "复制设置消息",
     dotPrompt: (connector) =>
-      `请用 session "g2" 订阅 ${connector || "本网站 /mcp 地址"} 处连接器的 "utterance.created" 事件。收到新的语音问题时，用提问所用的语言回答，然后调用 reply_to_g2，传入你收到的同一个 utterance_id，并把回答作为 text。在搜索或使用工具等耗时工作之前，先调用 acknowledge_g2_utterance，传入同一个 utterance_id，并用你自己的话简短说明你将要做什么；不要发送“已收到”之类的套话。在事件真正到达之前，不要告诉我已经连接。`,
+      `请用 session "g2" 订阅 ${connector || "本网站 /mcp 地址"} 处连接器的 "utterance.created" 事件。收到新的问题时，用提问所用的语言回答，然后调用 reply_to_g2，传入你收到的同一个 utterance_id，并把回答作为 text。在搜索或使用工具等耗时工作之前，先调用 acknowledge_g2_utterance，传入同一个 utterance_id，并用你自己的话简短说明你将要做什么；不要发送“已收到”之类的套话。在事件真正到达之前，不要告诉我已经连接。`,
 
-    speechTitle: "第 3 步：开启语音提问",
+    askTitle: "第 3 步：测试文字提问",
+    askBody:
+      "在手机应用中向 Dot 发送“2 + 3 等于几？”。如果 G2 显示答案 5，表示测试成功。若未收到回答，请刷新状态并检查第 2 步的订阅。",
+
+    speechTitle: "第 4 步：语音设置（可选）",
     speechBody:
       "如需语音提问，请在手机应用中添加你自己的 Soniox API 密钥。如果你只输入文字提问，可以跳过此步。切勿在本网站输入该密钥。",
     speechSteps: [
@@ -143,10 +150,6 @@ export const zh: Copy = {
     deleteForever: "永久删除对话记录",
     deleting: "正在删除…",
     deleteStart: "删除对话记录",
-
-    askTitle: "第 4 步：在 G2 上提问",
-    askBody:
-      "完成第 1 步和第 2 步后，在手机应用中输入问题；完成第 3 步后也可以直接说话。Dot 的回答会显示在你的眼镜上。",
 
     copied: "已复制。",
     copyUnavailable: "无法自动复制。请选中文字后自行复制。",

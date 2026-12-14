@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge } from "@astryxdesign/core/Badge";
+import { Glasses, MessageCircle, Mic, Send, type LucideIcon } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Divider } from "@astryxdesign/core/Divider";
-import { Grid } from "@astryxdesign/core/Grid";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Link } from "@astryxdesign/core/Link";
@@ -482,7 +481,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
             <Text as="p" type="label" color="secondary" className="eyebrow">
               {t.eyebrow}
             </Text>
-            <Heading level={2} id="dashboard-title">
+            <Heading level={1} id="dashboard-title">
               {t.title}
             </Heading>
             <Text as="p" type="supporting" color="secondary" className="account">
@@ -490,6 +489,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
             </Text>
           </VStack>
           <Button
+            variant="secondary"
             ref={refreshButton}
             size="sm"
             label={refreshing ? t.checking : t.refresh}
@@ -497,7 +497,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
             onClick={() => void refresh()}
           />
         </HStack>
-        <Grid columns={{ minWidth: 160, max: 4 }} width="100%" gap={3} role="group" aria-label={t.statusLabel}>
+        <div className="connection-summary" role="group" aria-label={t.statusLabel}>
           <StatusItem label={t.devices} value={status ? t.deviceCount(status.deviceCount) : unavailableStatus} />
           <StatusItem
             label={t.dot}
@@ -506,7 +506,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
           />
           <StatusItem label={t.pending} value={status ? t.pendingCount(status.pendingCount) : unavailableStatus} />
           <StatusItem label={t.speech} value={status ? t.speechValue : unavailableStatus} />
-        </Grid>
+        </div>
         {status?.delivery?.last && (
           <Text as="p" type="supporting" color="secondary">
             {t.lastDelivery(
@@ -528,13 +528,21 @@ export default function Dashboard({ displayName, locale }: { displayName: string
           )}
         </div>
         {error && <Banner status="error" role="alert" title={error} collapsible={false} />}
-        <Grid columns={{ minWidth: 320, max: 2 }} width="100%" gap={4}>
+        <nav className="step-links" aria-label={t.title}>
+          <a href="#pair-title">{t.pairTitle}</a>
+          <a href="#dot-title">{t.dotTitle}</a>
+          <a href="#ask-title">{t.askTitle}</a>
+          <a href="#stt-title">{t.speechTitle}</a>
+        </nav>
+        <div className="setup-grid">
           <Card role="region" aria-labelledby="pair-title" padding={6} elevation="low">
             <VStack gap={4}>
-              <StepHeader step="01" id="pair-title" title={t.pairTitle} />
-              <Text as="p" color="secondary">
-                {t.pairBody}
-              </Text>
+              <StepHeader icon={Glasses} id="pair-title" title={t.pairTitle} />
+              <ol className="steps">
+                {t.pairSteps.map((instruction) => (
+                  <li key={instruction}>{instruction}</li>
+                ))}
+              </ol>
               <AddressField
                 id="server-address"
                 label={t.serverAddress}
@@ -649,9 +657,18 @@ export default function Dashboard({ displayName, locale }: { displayName: string
           </Card>
           <Card role="region" aria-labelledby="dot-title" padding={6} elevation="low">
             <VStack gap={4}>
-              <StepHeader step="02" id="dot-title" title={t.dotTitle} />
+              <StepHeader icon={MessageCircle} id="dot-title" title={t.dotTitle} />
               <Text as="p" color="secondary">
-                {t.dotBody}
+                {status?.subscribed ? (
+                  <>
+                    {t.dotSubscribed} ·{" "}
+                    <Link as="a" href="#ask-title" hasUnderline>
+                      {t.askTitle}
+                    </Link>
+                  </>
+                ) : (
+                  t.dotBody
+                )}
               </Text>
               <ExternalMcp locale={locale} />
               <details>
@@ -659,6 +676,11 @@ export default function Dashboard({ displayName, locale }: { displayName: string
                 <Text as="p" color="secondary">
                   {t.dotAvailability}
                 </Text>
+                <ol className="steps">
+                  {t.dotSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
                 <HStack gap={4} wrap="wrap">
                   <Link as="a" href={DOT_PLUGIN_URL} target="_blank" rel="noopener noreferrer" hasUnderline>
                     {t.openPlugin}
@@ -667,11 +689,6 @@ export default function Dashboard({ displayName, locale }: { displayName: string
                     {t.connectionHelp}
                   </Link>
                 </HStack>
-                <ol className="steps">
-                  {t.dotSteps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
                 <AddressField
                   id="mcp-address"
                   label={t.mcpAddress}
@@ -688,28 +705,34 @@ export default function Dashboard({ displayName, locale }: { displayName: string
               </details>
             </VStack>
           </Card>
-        </Grid>
-        <Card role="region" aria-labelledby="stt-title" variant="muted" padding={6}>
-          <VStack gap={3}>
-            <StepHeader step="03" id="stt-title" title={t.speechTitle} />
+          <section aria-labelledby="ask-title" className="ask-step">
+            <StepHeader icon={Send} id="ask-title" title={t.askTitle} />
             <Text as="p" color="secondary">
-              {t.speechBody}
+              {t.askBody}
             </Text>
-            <ol className="steps">
-              <li>
-                {t.speechSteps[0]}{" "}
-                <Link href={sonioxKeyGuide} as="a" target="_blank" rel="noreferrer" hasUnderline>
-                  {t.sonioxGuide}
-                </Link>
-              </li>
-              <li>{t.speechSteps[1]}</li>
-              <li>{t.speechSteps[2]}</li>
-            </ol>
-            <Text as="p" type="supporting" color="secondary">
-              {t.speechPrivacy}
-            </Text>
-          </VStack>
-        </Card>
+          </section>
+          <Card role="region" aria-labelledby="stt-title" padding={6}>
+            <VStack gap={3}>
+              <StepHeader icon={Mic} id="stt-title" title={t.speechTitle} />
+              <Text as="p" color="secondary">
+                {t.speechBody}
+              </Text>
+              <ol className="steps">
+                <li>
+                  {t.speechSteps[0]}{" "}
+                  <Link href={sonioxKeyGuide} as="a" target="_blank" rel="noreferrer" hasUnderline>
+                    {t.sonioxGuide}
+                  </Link>
+                </li>
+                <li>{t.speechSteps[1]}</li>
+                <li>{t.speechSteps[2]}</li>
+              </ol>
+              <Text as="p" type="supporting" color="secondary">
+                {t.speechPrivacy}
+              </Text>
+            </VStack>
+          </Card>
+        </div>
         <VStack gap={0}>
           {status && status.deviceCount > 0 && (
             <>
@@ -768,41 +791,19 @@ export default function Dashboard({ displayName, locale }: { displayName: string
             </>
           )}
         </VStack>
-        <section aria-labelledby="ask-title">
-          <HStack gap={5} vAlign="start" wrap="wrap">
-            <StepBadge step="04" />
-            <VStack gap={2} className="action-copy">
-              <Heading level={3} id="ask-title">
-                {t.askTitle}
-              </Heading>
-              <Text as="p" color="secondary">
-                {t.askBody}
-              </Text>
-            </VStack>
-          </HStack>
-        </section>
       </VStack>
     </section>
   );
 }
 
-// The step number is decorative; the heading order already conveys the sequence.
-function StepBadge({ step }: { step: string }) {
+function StepHeader({ icon: Icon, id, title }: { icon: LucideIcon; id: string; title: string }) {
   return (
-    <span aria-hidden="true">
-      <Badge variant="green" label={step} />
-    </span>
-  );
-}
-
-function StepHeader({ step, id, title }: { step: string; id: string; title: string }) {
-  return (
-    <VStack gap={2}>
-      <StepBadge step={step} />
-      <Heading level={3} id={id}>
+    <div className="step-heading">
+      <Icon aria-hidden="true" size={24} strokeWidth={1.75} />
+      <Heading level={2} id={id} tabIndex={-1}>
         {title}
       </Heading>
-    </VStack>
+    </div>
   );
 }
 
@@ -816,7 +817,7 @@ function StatusItem({
   tone?: "success" | "warning" | "neutral";
 }) {
   return (
-    <Card padding={4} elevation="low">
+    <div className="status-item">
       <VStack gap={1}>
         <Text type="supporting" color="secondary">
           {label}
@@ -832,7 +833,7 @@ function StatusItem({
           </Text>
         </HStack>
       </VStack>
-    </Card>
+    </div>
   );
 }
 
@@ -854,7 +855,7 @@ function AddressField({
   onCopy: (value: string) => Promise<void>;
 }) {
   return (
-    <HStack gap={2} vAlign="end" className="field-row">
+    <HStack gap={2} vAlign="end" wrap="wrap" className="field-row">
       <div className="field-grow">
         <TextInput id={id} label={label} isReadOnly value={value} placeholder={pending} width="100%" />
       </div>

@@ -9,14 +9,13 @@ export const it: Copy = {
     headerNote: "PER EVEN G2 × CHATGPT DOT",
     language: "Lingua",
     signOut: "Esci",
-    eyebrow: "CHIEDI SENZA PRENDERE IL TELEFONO",
-    titleLines: ["Chiedi dagli occhiali.", "Leggi lì la risposta di Dot."],
+    titleLines: ["Chiedi a Dot.", "Leggi la risposta."],
+    question: "Come si traduce “thank you” in italiano?",
     intro: "Parla con il tuo ChatGPT Dot da Even G2 e leggi la risposta sulle lenti.",
     needs:
       "Ti servono i G2 collegati all’app Even Hub sul telefono, ChatGPT nel browser di un computer per una configurazione una tantum e un account Soniox se vuoi fare domande a voce.",
     flowLabel: "Come funziona",
     flow: ["Parli sui G2", "Dot risponde", "Leggi sui G2"],
-    signInEyebrow: "INIZIA",
     signInTitle: "Accedi per configurare i tuoi occhiali",
     signInBody:
       "Accedi con il tuo account ChatGPT per associare i tuoi G2 e collegare il tuo Dot. Non devi installare nulla sul computer.",
@@ -63,7 +62,7 @@ export const it: Copy = {
     devices: "Occhiali associati",
     deviceCount: (n) => `${n}`,
     dot: "Dot",
-    dotSubscribed: "In ascolto",
+    dotSubscribed: "Iscrizione attiva",
     dotWaiting: "Non ancora collegato",
     pending: "Domande in attesa di Dot",
     pendingCount: (n) => `${n}`,
@@ -82,7 +81,11 @@ export const it: Copy = {
       `Ultima domanda inviata a Dot: ${label}, ${at}. In attesa di risposta: ${awaiting}. Nuovo tentativo previsto: ${retrying}. Tentativi interrotti: ${stopped}. «Ricevuta» significa che Dot ha ricevuto la domanda, non che abbia risposto né che la risposta sia sui tuoi occhiali.`,
 
     pairTitle: "Passaggio 1: associa i tuoi occhiali",
-    pairBody: `Sul telefono, apri ${PRODUCT_NAME} nell’app Even Hub e inserisci l’indirizzo del server e la chiave di connessione qui sotto. Tieni i G2 collegati al telefono. Questo è separato dal tuo accesso a ChatGPT.`,
+    pairSteps: [
+      `Collega i G2 al telefono e apri ${PRODUCT_NAME} in Even Hub.`,
+      "Crea o mostra la chiave qui e incollala solo nel campo della chiave di connessione sul telefono.",
+      "Verifica che l’indirizzo del server sia quello sotto, senza /mcp. Tocca Connetti sul telefono e aggiorna lo stato qui.",
+    ],
     serverAddress: "Indirizzo del server",
     addressPending: "Recupero dell’indirizzo…",
     keyHelp:
@@ -125,9 +128,13 @@ export const it: Copy = {
     promptLabel: "Messaggio di configurazione per Dot",
     copyPrompt: "Copia il messaggio di configurazione",
     dotPrompt: (connector) =>
-      `Iscriviti all’evento "utterance.created" del connettore all’indirizzo ${connector || "/mcp di questo sito"} con la session "g2". Quando arriva una nuova domanda vocale, rispondi nella lingua in cui è stata posta, poi chiama reply_to_g2 con lo stesso utterance_id ricevuto e la tua risposta come text. Prima di un lavoro lento come una ricerca o l’uso di strumenti, chiama prima acknowledge_g2_utterance con lo stesso utterance_id e una breve nota, con parole tue, su cosa farai; non inviare un messaggio di rito tipo «ricevuto». Non dirmi che sei collegato finché non è arrivato davvero un evento.`,
+      `Iscriviti all’evento "utterance.created" del connettore all’indirizzo ${connector || "/mcp di questo sito"} con la session "g2". Quando arriva una nuova domanda, rispondi nella lingua in cui è stata posta, poi chiama reply_to_g2 con lo stesso utterance_id ricevuto e la tua risposta come text. Prima di un lavoro lento come una ricerca o l’uso di strumenti, chiama prima acknowledge_g2_utterance con lo stesso utterance_id e una breve nota, con parole tue, su cosa farai; non inviare un messaggio di rito tipo «ricevuto». Non dirmi che sei collegato finché non è arrivato davvero un evento.`,
 
-    speechTitle: "Passaggio 3: attiva le domande vocali",
+    askTitle: "Passaggio 3: prova scritta",
+    askBody:
+      "Invia «2 + 3?» a Dot dall’app sul telefono. Controlla che sui G2 compaia 5. Se non arriva la risposta, aggiorna lo stato e verifica l’iscrizione al passaggio 2.",
+
+    speechTitle: "Passaggio 4: voce (opzionale)",
     speechBody:
       "Per fare domande a voce, aggiungi la tua chiave API Soniox nell’app del telefono. Puoi saltare questo passaggio se scrivi soltanto le domande. Non inserire mai la chiave su questo sito.",
     speechSteps: [
@@ -150,10 +157,6 @@ export const it: Copy = {
     deleteForever: "Elimina definitivamente la cronologia",
     deleting: "Eliminazione…",
     deleteStart: "Elimina la cronologia delle conversazioni",
-
-    askTitle: "Passaggio 4: chiedi dai G2",
-    askBody:
-      "Dopo i passaggi 1 e 2, scrivi una domanda nell’app del telefono, oppure parla una volta completato il passaggio 3. La risposta di Dot compare sui tuoi occhiali.",
 
     copied: "Copiato.",
     copyUnavailable: "Impossibile copiare automaticamente. Seleziona il testo e copialo tu.",

@@ -95,24 +95,29 @@ export const fr: Messages = {
   },
 
   page: {
-    lede: "Posez vos questions à Dot à voix haute et lisez les réponses sur vos lunettes.",
+    lede: "Interrogez Dot et lisez la réponse sur vos G2.",
     "language-label": "Langue · Language",
-    "pair-legend": "Connexion à votre serveur",
+    "jump-ask": "Demander à Dot",
+    "jump-replies": "Réponses",
+    "jump-voice": "Réglages vocaux",
+    "pair-legend": "Étape 1 : associer vos lunettes",
     "origin-label": "Adresse du serveur (HTTPS)",
-    "origin-hint": "N'ajoutez pas /mcp à la fin. /mcp sert uniquement à connecter ChatGPT.",
+    "origin-hint": "Saisissez ici l’adresse du tableau de bord sans /mcp.",
     "dashboard-link-text": "Obtenir une clé de connexion dans le tableau de bord",
     "dashboard-link-note": "(s'ouvre dans votre navigateur)",
     "copy-dashboard": "Copier l'adresse du tableau de bord",
+    "dot-title": "Étape 2 : connecter ChatGPT Dot",
     "dashboard-steps":
-      "Dans le tableau de bord, connectez-vous, créez une clé de connexion (ou affichez votre clé) et copiez-la. Revenez ensuite ici, collez-la et touchez Se connecter.",
+      "Ouvrez le même tableau de bord sur ordinateur. Dans ChatGPT sur le Web, créez un plugin personnalisé avec l’adresse MCP publique de l’étape 2 et OAuth. Installez-le et connectez-le. Copiez le message de configuration de cette étape et envoyez-le à votre Dot. Ne saisissez pas la clé des lunettes dans ChatGPT.",
     "dashboard-fallback":
       "Si le lien ne s'ouvre pas, copiez l'adresse ci-dessous et ouvrez-la dans le navigateur de votre téléphone. Pour revenir, rouvrez cet écran depuis l'app Even.",
     "dashboard-address-label": "Adresse du tableau de bord (appui long pour copier)",
     "code-label": "Clé de connexion",
-    "code-hint": "Collez la clé de connexion de 64 caractères créée dans le tableau de bord de votre serveur.",
+    "code-hint":
+      "Connectez-vous au tableau de bord, puis créez ou affichez votre clé. Collez ici les 64 caractères et touchez Se connecter.",
     "pair-submit": "Se connecter",
     disconnect: "Se déconnecter et oublier cette connexion",
-    "soniox-legend": "Transcription vocale (votre clé Soniox)",
+    "soniox-legend": "Étape 4 : Saisie vocale avec Soniox (facultatif)",
     "soniox-get-intro":
       "Pour poser vos questions à voix haute, il vous faut votre propre clé API Soniox. Inscrivez-vous ou connectez-vous à la Soniox Console, créez une clé API, puis collez-la ci-dessous.",
     "soniox-console-text": "Obtenir une clé API Soniox",
@@ -125,7 +130,7 @@ export const fr: Messages = {
       "Désactivé, la clé n'est conservée que jusqu'à la fermeture de l'app. Modifier ce réglage alors qu'une clé est définie l'enregistre ou la supprime aussitôt. La clé est conservée dans le stockage de l'app Even, qui n'est peut-être pas chiffré.",
     "soniox-apply": "Utiliser cette clé",
     "soniox-clear": "Supprimer la clé",
-    voice: "Demander à Dot",
+    voice: "Étape 3 : Demander à Dot",
     "voice-note":
       "Sur G2, appuyez longuement, parlez, puis relâchez. Vos paroles sont converties en texte et envoyées automatiquement à Dot. Jusqu'à 30 secondes ; nécessite une clé Soniox.",
     "auto-send-text": "Envoyer automatiquement après la transcription (désactivez pour relire avant l'envoi)",
@@ -134,7 +139,9 @@ export const fr: Messages = {
       "Le micro de G2 ne s'ouvre que lorsque G2 est prête, que vous êtes connecté et qu'une clé Soniox est définie. Ce téléphone détecte lui-même le mot d'activation tant que l'app est ouverte sur G2, et continue d'écouter et de vérifier les réponses même si l'écran s'éteint ou se verrouille ; l'app Even et les limites d'exécution en arrière-plan de votre téléphone peuvent l'affecter. Le micro du téléphone n'est pas utilisé. Dites Hey dots (prononciation anglaise), puis votre question : seule la question qui suit est transcrite par Soniox et envoyée à votre serveur sous forme de texte. Si rien ne se passe, appuyez longuement pour parler. Désactiver cette option arrête l'écoute immédiatement.",
     record: "Démarrer l'enregistrement",
     stop: "Arrêter et transcrire",
-    "text-label": "Message (vous pouvez écrire au lieu de parler)",
+    "test-message":
+      "Envoyez « 2 + 3 ? » et vérifiez que 5 apparaît ci-dessous et sur vos G2. Soniox sert uniquement à la saisie vocale.",
+    "text-label": "Message à Dot",
     send: "Envoyer à Dot",
     "reply-title": "Réponses de Dot",
     "prev-message": "Message précédent",

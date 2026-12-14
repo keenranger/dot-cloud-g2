@@ -9,11 +9,17 @@ The user authorized the GitHub PR, existing Sites update and independent public 
 - Public connection information: https://dots-lens-public-mcp.kghnkl0103.workers.dev
 - Source review: https://github.com/keenranger/dot-cloud-g2/pull/16
 
-Sites v15 uses signed source `f609e734142a74caa16098fa28ba781b9343e0e7`. The runtime configuration was updated to revision 2, setting only `EXTERNAL_MCP_ORIGIN` to the confirmed public origin. The existing pairing encryption secret was preserved. Deployment `appgdep_6b1f63ce78d881919ec75f74844bb46c` succeeded, with native MCP enabled and the existing public audience preserved.
+## Automatic approval update
+
+On 14 December 2026, Sites v17 deployed source `04097268f289e714f31ae72bfc879f185e04979c` successfully (`appgdep_6b1f79c452b88191bd469f398c445485`). Worker version `27d9ab30-babc-4b97-b813-6429729c36cf`, tagged `0409726`, served 100% of traffic with `LOGIN_PROVIDER=site`. The public [Even Hub listing](https://hub.evenrealities.com/catalogue/app.mark.evendotscloud) showed companion 0.8.0. These checks establish availability. A second user's sign-in, subscription, delivery and matching reply on physical glasses remain unverified.
+
+## Initial release record
+
+Sites v15 used signed source `f609e734142a74caa16098fa28ba781b9343e0e7`. The runtime configuration was updated to revision 2, setting only `EXTERNAL_MCP_ORIGIN` to the confirmed public origin. The existing pairing encryption secret was preserved. Deployment `appgdep_6b1f63ce78d881919ec75f74844bb46c` succeeded, with native MCP enabled and the existing public audience preserved.
 
 The initial independent Worker deployment was `dd7a152c-9e4b-4d18-a767-aaa1b600a3d2`, from the same application source. Wrangler provisioned its dedicated `OAUTH_KV` namespace. The non-secret account, namespace and public-origin values are retained in `external-mcp/wrangler.jsonc` for reproducible updates; no access tokens or credentials are stored in source.
 
-## Hosted checks
+### Initial hosted checks
 
 - Authorization-server discovery: HTTP 200, issuer equals the public Worker origin, S256 PKCE, CIMD advertised and dynamic client registration endpoint present.
 - Protected-resource discovery: HTTP 200, exact public `/mcp` audience and `g2:connect` permission.
@@ -26,10 +32,8 @@ These checks establish deployed endpoints and correct discovery/authentication r
 
 ## User setup
 
-1. Sign in with ChatGPT at the setup site and create an **external connection code**, separate from the glasses pairing key.
-2. In ChatGPT web, add the public MCP URL above with OAuth. Account/workspace restrictions still apply.
-3. Review the actual client's permissions and paste the external code into the consent form. The default flow uses the existing Sites login proof; Google is optional.
-4. After plugin tools are available, copy the setup prompt from the site's public-connection section to the intended Dot.
-5. Verify a real event and matching reply before treating the connection as complete. Each glasses account supports one Dot subscription. The Site's external-disconnect action stops future tool calls and question events; removing only the ChatGPT plugin can leave an event subscription until its expiry.
+Follow the [quick start](../README.md#quick-start) for pairing, desktop plugin installation, a typed test and optional voice. The default flow returns to ChatGPT automatically after Site approval. You only paste a connection key in the phone companion. Leave manual external codes alone.
+
+Each glasses account supports one Dot subscription. Disconnecting external connections on the Site stops future delegated calls and question events. Removing only the ChatGPT plugin can leave an event subscription until its expiry.
 
 The companion keeps using the existing Sites relay origin. The public MCP URL is for ChatGPT's connector configuration only. Free-plan limits apply; there is no promise of unlimited usage or guaranteed delivery beyond the verified boundaries.

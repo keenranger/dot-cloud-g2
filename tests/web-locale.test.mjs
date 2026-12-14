@@ -21,6 +21,7 @@ import "./helpers/ts-resolve.mjs";
 
 // Loaded after the resolver above is registered: the copy imports its siblings without extensions.
 const { copy, localePath, policyPath } = await import("../app/i18n/dashboard.ts");
+const { externalCopy } = await import("../app/i18n/external.ts");
 const { ISSUES_URL, REPO_URL } = await import("../app/i18n/product.ts");
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -134,6 +135,28 @@ test("the relay contract names stay verbatim in every Dot setup message", () => 
       "https://relay.example/mcp",
     ])
       assert.ok(prompt.includes(token), `${code} prompt lacks ${token}`);
+  }
+});
+
+test("each language guides pairing, desktop connection, text verification, then optional voice", () => {
+  for (const code of LOCALES) {
+    const t = copy[code].dashboard;
+    assert.deepEqual(
+      [t.pairTitle, t.dotTitle, t.askTitle, t.speechTitle].map((title) => title.match(/\d/)?.[0]),
+      ["1", "2", "3", "4"],
+      code,
+    );
+    assert.ok(
+      t.pairSteps.some((step) => step.includes("/mcp")),
+      code,
+    );
+    assert.match(t.askBody, /2\s*\+\s*3/, code);
+    assert.match(t.askBody, /5/, code);
+    const setup = externalCopy[code];
+    assert.match(setup.auth, /OAuth/, code);
+    assert.match(setup.auth, /CIMD/, code);
+    assert.match(setup.permission, /90/, code);
+    assert.match(setup.next, /3/, code);
   }
 });
 

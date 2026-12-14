@@ -9,14 +9,13 @@ export const es: Copy = {
     headerNote: "PARA EVEN G2 × CHATGPT DOT",
     language: "Idioma",
     signOut: "Cerrar sesión",
-    eyebrow: "PREGUNTA SIN SACAR EL TELÉFONO",
-    titleLines: ["Pregunta desde tus gafas.", "Lee la respuesta de Dot ahí mismo."],
+    titleLines: ["Pregunta a Dot.", "Lee la respuesta."],
+    question: "¿Cómo se dice gracias en italiano?",
     intro: "Habla con tu ChatGPT Dot desde Even G2 y lee la respuesta en tus lentes.",
     needs:
       "Necesitarás tus G2 conectadas a la app Even Hub de tu teléfono, ChatGPT en el navegador de un ordenador para una configuración única y una cuenta de Soniox si quieres preguntar por voz.",
     flowLabel: "Cómo funciona",
     flow: ["Hablas en las G2", "Dot responde", "Lo lees en las G2"],
-    signInEyebrow: "EMPEZAR",
     signInTitle: "Inicia sesión para configurar tus gafas",
     signInBody:
       "Inicia sesión con tu cuenta de ChatGPT para vincular tus G2 y conectar tu Dot. No tienes que instalar nada en tu ordenador.",
@@ -63,7 +62,7 @@ export const es: Copy = {
     devices: "Gafas vinculadas",
     deviceCount: (n) => `${n}`,
     dot: "Dot",
-    dotSubscribed: "Escuchando",
+    dotSubscribed: "Suscripción activa",
     dotWaiting: "Aún sin conectar",
     pending: "Preguntas a la espera de Dot",
     pendingCount: (n) => `${n}`,
@@ -82,7 +81,11 @@ export const es: Copy = {
       `Última pregunta enviada a Dot: ${label}, ${at}. Esperando respuesta: ${awaiting}. Reintento pendiente: ${retrying}. Reintentos detenidos: ${stopped}. «Recibida» significa que Dot recibió la pregunta, no que la haya respondido ni que la respuesta esté en tus gafas.`,
 
     pairTitle: "Paso 1: vincula tus gafas",
-    pairBody: `En tu teléfono, abre ${PRODUCT_NAME} en la app Even Hub e introduce la dirección del servidor y la clave de conexión que aparecen abajo. Mantén tus G2 conectadas al teléfono. Esto es independiente de tu inicio de sesión en ChatGPT.`,
+    pairSteps: [
+      `Conecta las G2 al móvil y abre ${PRODUCT_NAME} en Even Hub.`,
+      "Crea o muestra aquí la clave y pégala solo en el campo de clave de conexión del móvil.",
+      "Comprueba la dirección del servidor que aparece abajo, sin /mcp. Pulsa Conectar en el móvil y actualiza el estado aquí.",
+    ],
     serverAddress: "Dirección del servidor",
     addressPending: "Obteniendo la dirección…",
     keyHelp:
@@ -125,9 +128,13 @@ export const es: Copy = {
     promptLabel: "Mensaje de configuración para Dot",
     copyPrompt: "Copiar mensaje de configuración",
     dotPrompt: (connector) =>
-      `Suscríbete al evento "utterance.created" del conector en ${connector || "la dirección /mcp de este sitio"} con la session "g2". Cuando llegue una nueva pregunta de voz, respóndela en el idioma en que se hizo y luego llama a reply_to_g2 con el mismo utterance_id que recibiste y tu respuesta como text. Antes de un trabajo lento, como buscar o usar herramientas, llama primero a acknowledge_g2_utterance con el mismo utterance_id y una nota breve, con tus propias palabras, sobre lo que vas a hacer; no envíes un mensaje genérico de «recibido». No me digas que estás conectado hasta que haya llegado realmente un evento.`,
+      `Suscríbete al evento "utterance.created" del conector en ${connector || "la dirección /mcp de este sitio"} con la session "g2". Cuando llegue una nueva pregunta, respóndela en el idioma en que se hizo y luego llama a reply_to_g2 con el mismo utterance_id que recibiste y tu respuesta como text. Antes de un trabajo lento, como buscar o usar herramientas, llama primero a acknowledge_g2_utterance con el mismo utterance_id y una nota breve, con tus propias palabras, sobre lo que vas a hacer; no envíes un mensaje genérico de «recibido». No me digas que estás conectado hasta que haya llegado realmente un evento.`,
 
-    speechTitle: "Paso 3: activa las preguntas por voz",
+    askTitle: "Paso 3: prueba por escrito",
+    askBody:
+      "Envía «¿2 + 3?» a Dot en la app del móvil. Comprueba que veas 5 en las G2. Si no llega la respuesta, actualiza el estado y revisa la suscripción del paso 2.",
+
+    speechTitle: "Paso 4: voz (opcional)",
     speechBody:
       "Para preguntar por voz, añade tu propia clave API de Soniox en la app del teléfono. Puedes omitir este paso si solo escribes tus preguntas. Nunca introduzcas la clave en este sitio web.",
     speechSteps: [
@@ -150,10 +157,6 @@ export const es: Copy = {
     deleteForever: "Eliminar el historial para siempre",
     deleting: "Eliminando…",
     deleteStart: "Eliminar historial de conversaciones",
-
-    askTitle: "Paso 4: pregunta desde tus G2",
-    askBody:
-      "Después de los pasos 1 y 2, escribe una pregunta en la app del teléfono, o habla cuando hayas completado el paso 3. La respuesta de Dot aparece en tus gafas.",
 
     copied: "Copiado.",
     copyUnavailable: "No se pudo copiar automáticamente. Selecciona el texto y cópialo tú.",

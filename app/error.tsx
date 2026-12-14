@@ -34,9 +34,6 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
     <div className="shell" lang={langTag(locale)}>
       <header className="site-header">
         <a className="brand" href={localePath(locale)} aria-label={t.page.home}>
-          <span className="brand-mark" aria-hidden="true">
-            g2
-          </span>{" "}
           {PRODUCT_NAME}
         </a>
       </header>

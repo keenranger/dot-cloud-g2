@@ -9,7 +9,7 @@ import {
 } from "@cloudflare/workers-oauth-provider";
 import { ACCESS_SCOPE, RELAY_ORIGIN, loginConfig, publicOrigin, type Env } from "./config.ts";
 import { exchangeIdentityCode, loginUrl, randomValue, s256 } from "./identity.ts";
-import { consentPage, escape, pageHeaders, returnToClient } from "./pages.ts";
+import { connectionPage, consentPage, pageHeaders, returnToClient } from "./pages.ts";
 
 type Props = { relayToken: string };
 type Upstream =
@@ -183,10 +183,7 @@ export async function handleAuthorization(request: Request, env: Env) {
       }
     }
     if (url.pathname === "/" && request.method === "GET")
-      return new Response(
-        `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dots Lens public connection</title><main><h1>Connect your own Dot and G2</h1><p>In ChatGPT on the web, create a custom MCP plugin using <code>${escape(publicOrigin(env))}/mcp</code> and OAuth. Continue to your glasses account, sign in with ChatGPT if needed, and approve. You return to ChatGPT automatically, with no connection code to copy. Account and workspace restrictions still apply.</p><p><a href="${RELAY_ORIGIN}">Open glasses settings</a></p></main></html>`,
-        { headers: pageHeaders() },
-      );
+      return new Response(connectionPage(publicOrigin(env)), { headers: pageHeaders() });
     return new Response("Not found", { status: 404 });
   } catch (error) {
     if (error instanceof AuthorizationError && error.redirectTo) return Response.redirect(error.redirectTo, 302);

@@ -9,14 +9,13 @@ export const ja: Copy = {
     headerNote: "EVEN G2 × CHATGPT DOT 向け",
     language: "言語",
     signOut: "サインアウト",
-    eyebrow: "スマートフォンを取り出さずに質問",
-    titleLines: ["メガネで質問して、", "Dot の返事をその場で読む。"],
+    titleLines: ["メガネで聞く。", "すぐに読める。"],
+    question: "イタリア語で「ありがとう」は？",
     intro: "Even G2 から ChatGPT Dot に話しかけ、答えをレンズ上で読めます。",
     needs:
       "スマートフォンの Even Hub アプリに接続した G2、一度だけの設定に使うパソコンのブラウザーの ChatGPT、音声で質問する場合は Soniox アカウントが必要です。",
     flowLabel: "使い方",
     flow: ["G2 で話す", "Dot が答える", "G2 で読む"],
-    signInEyebrow: "はじめに",
     signInTitle: "サインインしてメガネを設定",
     signInBody:
       "ChatGPT アカウントでサインインすると、G2 をペアリングして Dot を接続できます。パソコンにインストールするものはありません。",
@@ -62,7 +61,7 @@ export const ja: Copy = {
     devices: "ペアリング済みのメガネ",
     deviceCount: (n) => `${n} 台`,
     dot: "Dot",
-    dotSubscribed: "聞き取り中",
+    dotSubscribed: "購読中",
     dotWaiting: "まだ接続されていません",
     pending: "Dot の返事を待っている質問",
     pendingCount: (n) => `${n} 件`,
@@ -81,7 +80,11 @@ export const ja: Copy = {
       `最後に Dot に送った質問: ${label}、${at}。返事待ち: ${awaiting} 件。再試行待ち: ${retrying} 件。再試行を停止: ${stopped} 件。「受け取りました」は Dot が質問を受け取ったという意味で、答えたことや、答えがメガネに表示されたことを意味しません。`,
 
     pairTitle: "ステップ 1: メガネをペアリング",
-    pairBody: `スマートフォンの Even Hub アプリで ${PRODUCT_NAME} を開き、下のサーバーアドレスと接続キーを入力してください。G2 はスマートフォンに接続したままにしてください。これは ChatGPT のサインインとは別のものです。`,
+    pairSteps: [
+      `G2 をスマートフォンに接続し、Even Hub で ${PRODUCT_NAME} を開きます。`,
+      "ここで接続キーを作成または表示し、スマートフォンの接続キー欄にのみ貼り付けます。",
+      "サーバーアドレスが下記と同じか確認します。/mcp は付けません。スマートフォンで接続し、ここで状態を更新します。",
+    ],
     serverAddress: "サーバーアドレス",
     addressPending: "アドレスを取得中…",
     keyHelp:
@@ -123,9 +126,13 @@ export const ja: Copy = {
     promptLabel: "Dot に送る設定メッセージ",
     copyPrompt: "設定メッセージをコピー",
     dotPrompt: (connector) =>
-      `${connector || "このサイトの /mcp アドレス"} のコネクタの "utterance.created" イベントを session "g2" で購読してください。新しい音声の質問が届いたら、質問された言語で答え、受け取ったものと同じ utterance_id と答えを text として reply_to_g2 を呼び出してください。検索やツールの使用など時間のかかる作業の前には、まず同じ utterance_id と、これから何をするかを自分の言葉で書いた短いメモを付けて acknowledge_g2_utterance を呼び出してください。「受け付けました」のような定型文は送らないでください。イベントが実際に届くまでは、接続したと言わないでください。`,
+      `${connector || "このサイトの /mcp アドレス"} のコネクタの "utterance.created" イベントを session "g2" で購読してください。新しい質問が届いたら、質問された言語で答え、受け取ったものと同じ utterance_id と答えを text として reply_to_g2 を呼び出してください。検索やツールの使用など時間のかかる作業の前には、まず同じ utterance_id と、これから何をするかを自分の言葉で書いた短いメモを付けて acknowledge_g2_utterance を呼び出してください。「受け付けました」のような定型文は送らないでください。イベントが実際に届くまでは、接続したと言わないでください。`,
 
-    speechTitle: "ステップ 3: 音声での質問をオンにする",
+    askTitle: "ステップ 3: 文字でテスト",
+    askBody:
+      "スマートフォンのアプリから「2 + 3 は？」と Dot に送信します。G2 に 5 と表示されたら成功です。返事がなければ状態を更新し、ステップ 2 の購読を確認してください。",
+
+    speechTitle: "ステップ 4: 音声設定（任意）",
     speechBody:
       "音声で質問するには、スマートフォンのアプリにご自身の Soniox API キーを追加してください。質問を入力するだけなら、このステップは省略できます。このウェブサイトには決してキーを入力しないでください。",
     speechSteps: [
@@ -148,10 +155,6 @@ export const ja: Copy = {
     deleteForever: "履歴を完全に削除",
     deleting: "削除しています…",
     deleteStart: "会話履歴を削除",
-
-    askTitle: "ステップ 4: G2 から質問する",
-    askBody:
-      "ステップ 1 と 2 が終わったら、スマートフォンのアプリで質問を入力できます。ステップ 3 が終われば話して質問することもできます。Dot の答えはメガネに表示されます。",
 
     copied: "コピーしました。",
     copyUnavailable: "自動でコピーできませんでした。テキストを選択してご自身でコピーしてください。",

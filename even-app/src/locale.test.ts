@@ -146,6 +146,43 @@ test("index.html ships the English page text and a labelled native list of every
   }
 });
 
+test("phone setup leads from pairing to Dot, a typed question and a reply before optional voice setup", () => {
+  let previous = -1;
+  for (const id of [
+    "origin",
+    "code",
+    "pair-submit",
+    "dot-title",
+    "dashboard-steps",
+    "text",
+    "send",
+    "reply",
+    "soniox-key",
+  ]) {
+    const position = html.indexOf(`id="${id}"`);
+    assert.ok(position > previous, `${id} should follow the preceding setup step`);
+    previous = position;
+  }
+  for (const id of ["voice", "reply-title", "soniox-legend"]) {
+    assert.ok(html.includes(`href="#${id}"`));
+    assert.match(html, new RegExp(`id="${id}"[^>]*tabindex="-1"`));
+  }
+  each((language) => {
+    const page = msg().page;
+    assert.ok(page["origin-hint"].includes("/mcp"), language);
+    assert.ok(page["code-hint"].includes("64"), language);
+    for (const term of ["ChatGPT", "MCP", "OAuth", "Dot"]) assert.ok(page["dashboard-steps"].includes(term), language);
+    for (const term of ["G2", "Soniox", "2 + 3", "5"]) assert.ok(page["test-message"].includes(term), language);
+    assert.deepEqual(
+      [page["pair-legend"], page["dot-title"], page.voice, page["soniox-legend"]].map(
+        (title) => title.match(/\d/)?.[0],
+      ),
+      ["1", "2", "3", "4"],
+      language,
+    );
+  });
+});
+
 test("every language translates every page text and runtime message", () => {
   setLanguage("en");
   const english = new Map(messages());

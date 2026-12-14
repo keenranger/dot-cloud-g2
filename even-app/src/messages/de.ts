@@ -97,25 +97,29 @@ export const de: Messages = {
   },
 
   page: {
-    lede: "Fragen Sie Dot per Sprache und lesen Sie die Antworten auf Ihrer Brille.",
+    lede: "Dot fragen und die Antwort auf der G2 lesen.",
     "language-label": "Sprache · Language",
-    "pair-legend": "Mit Ihrem Server verbinden",
+    "jump-ask": "Dot fragen",
+    "jump-replies": "Antworten",
+    "jump-voice": "Spracheingabe",
+    "pair-legend": "Schritt 1: Brille koppeln",
     "origin-label": "Serveradresse (HTTPS)",
-    "origin-hint": "Hängen Sie kein /mcp an. /mcp dient nur zum Verbinden von ChatGPT.",
+    "origin-hint": "Geben Sie hier die Dashboard-Adresse ohne /mcp ein.",
     "dashboard-link-text": "Verbindungsschlüssel im Dashboard erstellen",
     "dashboard-link-note": "(öffnet sich im Browser)",
     "copy-dashboard": "Dashboard-Adresse kopieren",
+    "dot-title": "Schritt 2: ChatGPT Dot verbinden",
     "dashboard-steps":
-      "Melden Sie sich im Dashboard an, erstellen Sie einen Verbindungsschlüssel (oder lassen Sie Ihren Schlüssel anzeigen) und kopieren Sie ihn. Kommen Sie dann hierher zurück, fügen Sie ihn ein und tippen Sie auf Verbinden.",
+      "Öffnen Sie dasselbe Dashboard am Computer. Erstellen Sie in ChatGPT im Web mit der öffentlichen MCP-Adresse aus Schritt 2 und OAuth ein eigenes Plugin. Installieren und verbinden Sie es. Kopieren Sie die Einrichtungsnachricht aus diesem Schritt und senden Sie sie an Ihren Dot. Geben Sie den Brillenschlüssel nicht in ChatGPT ein.",
     "dashboard-fallback":
       "Falls sich der Link nicht öffnet, kopieren Sie die Adresse unten und öffnen Sie sie im Browser Ihres Telefons. Um zurückzukehren, öffnen Sie diese Ansicht erneut in der Even-App.",
     "dashboard-address-label": "Dashboard-Adresse (zum Kopieren gedrückt halten)",
     "code-label": "Verbindungsschlüssel",
     "code-hint":
-      "Fügen Sie den 64-stelligen Verbindungsschlüssel ein, den Sie in Ihrem Server-Dashboard erstellt haben.",
+      "Melden Sie sich am Dashboard an. Erstellen Sie den Schlüssel oder zeigen Sie ihn an. Fügen Sie alle 64 Zeichen hier ein und tippen Sie auf Verbinden.",
     "pair-submit": "Verbinden",
     disconnect: "Trennen und diese Verbindung vergessen",
-    "soniox-legend": "Sprachtranskription (Ihr Soniox-Schlüssel)",
+    "soniox-legend": "Schritt 4: Spracheingabe mit Soniox (optional)",
     "soniox-get-intro":
       "Für Sprachfragen benötigen Sie einen eigenen Soniox-API-Schlüssel. Registrieren oder melden Sie sich in der Soniox Console an, erstellen Sie einen API-Schlüssel und fügen Sie ihn unten ein.",
     "soniox-console-text": "Soniox-API-Schlüssel holen",
@@ -128,7 +132,7 @@ export const de: Messages = {
       "Ausgeschaltet bleibt der Schlüssel nur, bis Sie die App schließen. Eine Änderung bei gesetztem Schlüssel speichert oder entfernt ihn sofort. Der Schlüssel liegt im Speicher der Even-App, der möglicherweise nicht verschlüsselt ist.",
     "soniox-apply": "Diesen Schlüssel verwenden",
     "soniox-clear": "Schlüssel entfernen",
-    voice: "Dot fragen",
+    voice: "Schritt 3: Dot fragen",
     "voice-note":
       "Halten Sie auf der G2 gedrückt, sprechen Sie und lassen Sie dann los. Das Gesagte wird in Text umgewandelt und automatisch an Dot gesendet. Bis zu 30 Sekunden; erfordert einen Soniox-Schlüssel.",
     "auto-send-text": "Nach der Transkription automatisch senden (ausschalten, um vor dem Senden zu prüfen)",
@@ -138,7 +142,9 @@ export const de: Messages = {
       "Das G2-Mikrofon öffnet sich nur, wenn die G2 bereit ist, Sie verbunden sind und ein Soniox-Schlüssel gesetzt ist. Dieses Telefon erkennt das Aktivierungswort selbst, solange die App auf der G2 geöffnet ist, und hört weiter zu und prüft auf Antworten, auch wenn der Bildschirm ausgeht oder gesperrt wird; die Even-App und die Hintergrundbeschränkungen Ihres Telefons können das beeinflussen. Das Mikrofon des Telefons wird nicht verwendet. Sagen Sie Hey dots (englische Aussprache) und dann Ihre Frage: Nur die Frage danach wird von Soniox transkribiert und als Text an Ihren Server gesendet. Wenn es nicht reagiert, halten Sie stattdessen gedrückt und sprechen Sie. Ausschalten beendet das Zuhören sofort.",
     record: "Aufnahme starten",
     stop: "Stoppen und transkribieren",
-    "text-label": "Nachricht (Sie können auch tippen statt sprechen)",
+    "test-message":
+      "Senden Sie „2 + 3?“ und prüfen Sie, ob unten und auf der G2 die Antwort 5 erscheint. Soniox ist nur für die Spracheingabe nötig.",
+    "text-label": "Nachricht",
     send: "An Dot senden",
     "reply-title": "Antworten von Dot",
     "prev-message": "Vorherige Nachricht",

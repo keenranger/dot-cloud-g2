@@ -29,7 +29,8 @@ export function pageHeaders(formDestinations: string[] = []) {
     "Cache-Control": "no-store",
     "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${destinations.join(" ")}; frame-ancestors 'none'; base-uri 'none'`,
     "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
+    // no-referrer makes navigation-mode form POSTs send Origin:null in browsers.
+    "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
   });
 }
@@ -38,6 +39,7 @@ export function returnToClient(redirectTo: string, transactionHeaders: Headers) 
   // End the Site form's redirect chain before navigating to the validated client's origin.
   // Chrome/Safari otherwise apply the Site's form-action policy to that final navigation too.
   const headers = pageHeaders();
+  headers.set("Referrer-Policy", "no-referrer");
   transactionHeaders.forEach((value, name) => {
     if (!headers.has(name) && name !== "location") headers.set(name, value);
   });

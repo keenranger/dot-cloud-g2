@@ -187,6 +187,7 @@ for (const provider of ["google", "site"])
     const consent = await request(`/authorize?${params}`);
     assert.equal(consent.status, 200, await consent.clone().text());
     assert.equal(consent.headers.get("x-frame-options"), "DENY");
+    assert.equal(consent.headers.get("referrer-policy"), "same-origin", "native forms must retain their Origin header");
     const html = await consent.text();
     assert(!html.includes("<script>client"));
     assert(html.includes("chatgpt.com"));
@@ -228,6 +229,7 @@ for (const provider of ["google", "site"])
       assert.equal((await request(`/site/callback?state=${"x".repeat(43)}&code=link_${"a".repeat(64)}`)).status, 400);
       completed = await request(callback);
       assert.equal(completed.status, 200, await completed.clone().text());
+      assert.equal(completed.headers.get("referrer-policy"), "no-referrer", "the final return carries no referrer");
       const completion = await completed.text();
       const destination = completion.match(/href="([^"]+)"/)[1].replaceAll("&#38;", "&");
       assert(completion.includes('http-equiv="refresh"'));

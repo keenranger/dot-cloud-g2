@@ -32,7 +32,8 @@ function headers(origin: string) {
     "Content-Type": "text/html; charset=utf-8",
     "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${origin}; frame-ancestors 'none'; base-uri 'none'`,
     "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
+    // Forms need their same-origin Origin header; cross-origin navigation still sends no referrer.
+    "Referrer-Policy": "same-origin",
     "X-Content-Type-Options": "nosniff",
   });
 }

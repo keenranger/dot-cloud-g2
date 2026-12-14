@@ -823,7 +823,7 @@ test("browser linking uses native login, explicit same-origin consent and a fixe
   );
   assert.equal(screen.status, 200);
   assert.equal(screen.headers.get("x-frame-options"), "DENY");
-  assert.equal(screen.headers.get("referrer-policy"), "no-referrer");
+  assert.equal(screen.headers.get("referrer-policy"), "same-origin");
   const html = await screen.text();
   assert(html.includes("alice&#60;&#38;@test"));
   assert(html.includes("연결하고 ChatGPT로 돌아가기"));

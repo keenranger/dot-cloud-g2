@@ -1,4 +1,5 @@
 import { connectCopy } from "@/app/i18n/external-connect";
+import { connectionFrame } from "@/lib/connection-page";
 import { langTag, resolveLocale } from "@/lib/locale";
 import { externalConnections, externalOrigin } from "@/lib/relay/external";
 import { RelayError } from "@/lib/relay/core";
@@ -6,8 +7,6 @@ import { boundedBody, failure, ownerIdentity, requireSameOrigin } from "@/lib/re
 import { chatGPTSignInPath } from "@/lib/site-auth-paths";
 
 const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const style =
-  "body{font:16px/1.7 system-ui;color:#18352a;background:#f5f8f4;margin:3rem auto;padding:0 1.25rem;max-width:38rem}main{background:white;padding:1.5rem;border-radius:1rem}h1{line-height:1.3}.button{display:inline-block;color:inherit;text-decoration:none}button,.button{font:inherit;padding:.8rem 1rem;margin:.5rem .7rem .5rem 0;border:1px solid #345f45;border-radius:.5rem;background:#edf5e8;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #345f45;outline-offset:3px}p{overflow-wrap:anywhere}";
 
 function context(request: Request, params: URLSearchParams) {
   const origin = externalOrigin();
@@ -43,16 +42,32 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const flow = context(request, url.searchParams);
     const t = connectCopy[flow.locale];
+    const start = `<!doctype html><html lang="${langTag(flow.locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t.title)}</title>
+${connectionFrame}
+<main><h1>${escape(t.title)}</h1>`;
     if (!request.headers.get("oai-authenticated-user-id") || !request.headers.get("oai-authenticated-user-email")) {
       const signIn = chatGPTSignInPath(`${url.pathname}${url.search}`);
       return new Response(
-        `<!doctype html><html lang="${langTag(flow.locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t.title)}</title><style>${style}</style><main><h1>${escape(t.title)}</h1><p>${escape(t.body)}</p><p>${escape(t.next)}</p><a class="button" href="${escape(signIn)}" target="_top">${escape(t.signIn)}</a></main></html>`,
+        `${start}
+<p>${escape(t.body)}</p>
+<p class="note">${escape(t.next)}</p>
+<a class="button" href="${escape(signIn)}" target="_top">${escape(t.signIn)}</a></main></html>`,
         { headers: headers(flow.origin) },
       );
     }
     ownerIdentity(request);
     return new Response(
-      `<!doctype html><html lang="${langTag(flow.locale)}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t.title)}</title><style>${style}</style><main><h1>${escape(t.title)}</h1><p>${escape(t.account)}: <strong>${escape(request.headers.get("oai-authenticated-user-email")!)}</strong></p><p>${escape(t.body)}</p><p>${escape(t.warning)}</p><p>${escape(t.next)}</p><form method="post" action="/connect/external"><input type="hidden" name="state" value="${flow.state}"><input type="hidden" name="challenge" value="${flow.challenge}"><input type="hidden" name="lang" value="${flow.locale}"><button name="decision" value="approve">${escape(t.approve)}</button><button name="decision" value="deny">${escape(t.deny)}</button></form></main></html>`,
+      `${start}
+<p class="details">${escape(t.account)}: <strong>${escape(request.headers.get("oai-authenticated-user-email")!)}</strong></p>
+<p>${escape(t.body)}</p>
+<p>${escape(t.warning)}</p>
+<p class="note">${escape(t.next)}</p>
+<form method="post" action="/connect/external">
+<input type="hidden" name="state" value="${flow.state}">
+<input type="hidden" name="challenge" value="${flow.challenge}">
+<input type="hidden" name="lang" value="${flow.locale}">
+<button name="decision" value="approve">${escape(t.approve)}</button>
+<button name="decision" value="deny">${escape(t.deny)}</button></form></main></html>`,
       { headers: headers(flow.origin) },
     );
   } catch (error) {

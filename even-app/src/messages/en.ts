@@ -119,24 +119,28 @@ export const en = {
 
   /** The static phone page by element id, as shipped in index.html. */
   page: {
-    lede: "Ask Dot by voice and read the replies on your glasses.",
+    lede: "Ask Dot. Read the reply on G2.",
     "language-label": "Language",
-    "pair-legend": "Connect to your server",
+    "jump-ask": "Ask Dot",
+    "jump-replies": "Replies",
+    "jump-voice": "Voice settings",
+    "pair-legend": "Step 1: Pair your glasses",
     "origin-label": "Server address (HTTPS)",
-    "origin-hint": "Don't add /mcp at the end. /mcp is only for connecting ChatGPT.",
+    "origin-hint": "Enter the dashboard address here without /mcp.",
     "dashboard-link-text": "Get a connection key from your dashboard",
     "dashboard-link-note": "(opens in your browser)",
     "copy-dashboard": "Copy dashboard address",
+    "dot-title": "Step 2: Connect ChatGPT Dot",
     "dashboard-steps":
-      "In the dashboard, sign in, create a connection key (or view your key), and copy it. Then come back here, paste it, and tap Connect.",
+      "On your computer, open the same dashboard. In ChatGPT on the web, use the public MCP address from step 2 and OAuth to create, install and connect a custom plugin. Copy the setup message from that step and send it to your Dot. Keep the glasses key out of ChatGPT.",
     "dashboard-fallback":
       "If the link doesn't open, copy the address below and open it in your phone's browser. To come back, open this screen again from the Even app.",
     "dashboard-address-label": "Dashboard address (press and hold to copy)",
     "code-label": "Connection key",
-    "code-hint": "Paste the 64-character connection key you created in your server dashboard.",
+    "code-hint": "Sign in to the dashboard, create or view your 64-character key, then paste it here and tap Connect.",
     "pair-submit": "Connect",
     disconnect: "Disconnect and forget this connection",
-    "soniox-legend": "Voice transcription (your Soniox key)",
+    "soniox-legend": "Step 4: Voice with Soniox (optional)",
     "soniox-get-intro":
       "To ask by voice, you need your own Soniox API key. Sign up or sign in at the Soniox Console, create an API key, then paste it below.",
     "soniox-console-text": "Get a Soniox API key",
@@ -149,7 +153,7 @@ export const en = {
       "When off, the key is kept only until you close the app. Changing this while a key is set saves or removes it right away. The key is kept in Even app storage, which may not be encrypted.",
     "soniox-apply": "Use this key",
     "soniox-clear": "Remove key",
-    voice: "Ask Dot",
+    voice: "Step 3: Ask Dot",
     "voice-note":
       "On G2, press and hold, speak, then let go. What you said is turned into text and sent to Dot automatically. Up to 30 seconds; needs a Soniox key.",
     "auto-send-text": "Send automatically after transcription (turn off to review before sending)",
@@ -158,7 +162,8 @@ export const en = {
       "The G2 microphone opens only when G2 is ready, you are connected, and a Soniox key is set. This phone listens for the wake word itself, while the app is open on G2, and keeps listening and checking for replies even if the phone screen turns off or locks; the Even app and your phone's background limits may affect this. The phone's own microphone is not used. Say Hey dots (English pronunciation), then your question: only the question after it is transcribed by Soniox and sent to your server as text. If it doesn't respond, press and hold to speak instead. Turning this off stops listening right away.",
     record: "Start recording",
     stop: "Stop and transcribe",
-    "text-label": "Message (you can type instead of speaking)",
+    "test-message": "Send “2 + 3?” and look for 5 below and on G2. You only need Soniox for voice.",
+    "text-label": "Message",
     send: "Send to Dot",
     "reply-title": "Replies from Dot",
     "prev-message": "Previous message",

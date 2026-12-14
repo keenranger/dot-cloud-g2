@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Link } from "@astryxdesign/core/Link";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TextArea } from "@astryxdesign/core/TextArea";
@@ -21,9 +22,11 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
   const [code, setCode] = useState<Code | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [addressNotice, setAddressNotice] = useState("");
   const generation = useRef(0);
   const codeField = useRef<HTMLInputElement | null>(null);
   const createButton = useRef<HTMLButtonElement | null>(null);
+  const connectionSummary = useRef<HTMLElement | null>(null);
   const refresh = useCallback(async () => {
     const current = ++generation.current;
     setCode(null);
@@ -67,6 +70,17 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
     );
     return () => clearTimeout(timer);
   }, [code]);
+  async function copyValue(value: string, label: string, notify = setMessage) {
+    setMessage("");
+    setAddressNotice("");
+    try {
+      await navigator.clipboard.writeText(value);
+      notify(`${label} · ${t.copied}`);
+    } catch {
+      notify(dashboardCopy.copyUnavailable);
+    }
+  }
+
   async function change(method: "POST" | "DELETE") {
     const current = ++generation.current;
     setBusy(true);
@@ -83,7 +97,7 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
       } else {
         setMessage(t.disconnected);
         setState((previous) => (previous?.configured ? { ...previous, connectionCount: 0 } : previous));
-        createButton.current?.focus();
+        connectionSummary.current?.focus();
       }
     } catch {
       if (current === generation.current) setMessage(t.failed);
@@ -98,20 +112,77 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
         {message}
       </Text>
     ) : null;
+  const prompt = dashboardCopy.dotPrompt(state.mcpUrl);
   return (
-    <section aria-labelledby="external-mcp-title">
-      <Heading level={4} id="external-mcp-title">
+    <section aria-labelledby="external-mcp-title" className="external-setup">
+      <Heading level={3} id="external-mcp-title">
         {t.title}
       </Heading>
-      <Text as="p">{t.body}</Text>
-      <TextInput id="external-mcp-address" label={t.address} value={state.mcpUrl} isReadOnly />
+      <ol className="steps">
+        <li>
+          <Link as="a" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer" hasUnderline>
+            {t.open}
+            <span aria-hidden="true"> ↗</span>
+            <span className="sr-only"> {copy[locale].page.newTab}</span>
+          </Link>
+          <p>{t.add}</p>
+        </li>
+        <li>
+          {t.server}
+          <HStack gap={2} vAlign="end" wrap="wrap" className="field-row">
+            <div className="field-grow">
+              <TextInput width="100%" id="external-mcp-address" label={t.address} value={state.mcpUrl} isReadOnly />
+            </div>
+            <Button
+              variant="secondary"
+              label={dashboardCopy.copyLabel(t.address)}
+              onClick={() => void copyValue(state.mcpUrl, t.address, setAddressNotice)}
+            >
+              {dashboardCopy.copy}
+            </Button>
+          </HStack>
+          <Text as="p" type="supporting" role="status">
+            {addressNotice}
+          </Text>
+        </li>
+        <li>{t.auth}</li>
+        <li>
+          {t.approve}
+          <details>
+            <summary>{t.permissions}</summary>
+            <Text as="p" type="supporting">
+              {t.permission}
+            </Text>
+          </details>
+        </li>
+        <li>{t.subscribe}</li>
+      </ol>
       <Text as="p" type="supporting">
-        {t.permission}
+        {t.limit}
       </Text>
-      <Text as="p">
-        {t.count}: {state.connectionCount}
+      <TextArea
+        width="100%"
+        id="external-dot-prompt"
+        label={dashboardCopy.promptLabel}
+        isReadOnly
+        value={prompt}
+        rows={4}
+      />
+      <HStack gap={4} vAlign="center" wrap="wrap">
+        <Button label={dashboardCopy.copyPrompt} onClick={() => void copyValue(prompt, dashboardCopy.promptLabel)} />
+        <Link as="a" href="#ask-title" hasUnderline>
+          {t.next}
+        </Link>
+      </HStack>
+      <Text as="p" role="status" aria-live="polite">
+        {message}
       </Text>
-      <Button label={t.revoke} isDisabled={busy} onClick={() => void change("DELETE")} />
+      <details>
+        <summary ref={connectionSummary}>
+          {t.count}: {state.connectionCount}
+        </summary>
+        <Button variant="secondary" label={t.revoke} isDisabled={busy} onClick={() => void change("DELETE")} />
+      </details>
       <details>
         <summary>{t.manual}</summary>
         <HStack gap={4} wrap="wrap">
@@ -128,37 +199,10 @@ export default function ExternalMcp({ locale }: { locale: Locale }) {
             <Text as="p">
               {t.expires}: {new Date(code.expiresAt).toLocaleTimeString(locale)}
             </Text>
-            <Button
-              label={t.copy}
-              onClick={() => {
-                void navigator.clipboard.writeText(code.code).then(
-                  () => setMessage(t.copied),
-                  () => setMessage(t.failed),
-                );
-              }}
-            />
+            <Button label={t.copy} onClick={() => void copyValue(code.code, t.code)} />
           </div>
         )}
       </details>
-      <TextArea
-        id="external-dot-prompt"
-        label={dashboardCopy.promptLabel}
-        isReadOnly
-        value={dashboardCopy.dotPrompt(state.mcpUrl)}
-        rows={6}
-      />
-      <Button
-        label={dashboardCopy.copyPrompt}
-        onClick={() => {
-          void navigator.clipboard.writeText(dashboardCopy.dotPrompt(state.mcpUrl)).then(
-            () => setMessage(t.copied),
-            () => setMessage(t.failed),
-          );
-        }}
-      />
-      <Text as="p" role="status" aria-live="polite">
-        {message}
-      </Text>
     </section>
   );
 }

@@ -1,10 +1,56 @@
 # Dots Lens for G2
 
-Dots Lens for G2 (formerly Lens MCP for G2; source project: Dot Cloud G2) connects Even G2 to ChatGPT Dot without a Mac relay, using a Sites-hosted relay and an Even Hub companion. Each user signs in with ChatGPT, pairs their own companion with a permanent connection key, and connects their own Dot. Speech is not transcribed on the device: the companion streams audio from the phone directly to Soniox's cloud over WebSocket with the user's own API key, and only the resulting transcript reaches the relay. The relay delivers utterance events to Dot, then returns its MCP reply to the paired G2. An actual cloud Dot has reported an active subscription. Separately, a proactive message sent through the native MCP from the root Codex development conversation was physically confirmed on G2 by the user; no cloud-Dot-initiated physical reply and no complete Mac-off voice round trip has been verified.
+Ask your ChatGPT Dot a question and read the reply on Even G2. Start with text. Voice is optional.
 
-This project is independent of the upstream Dot Link reference checkout (`even-g2-dots`). It does not install a Mac background service or require Tailscale.
+**Preview.** We have yet to verify delivery to physical glasses with a second ChatGPT account. Use a harmless question for your first test.
+
+## Quick start
+
+You’ll need Even G2 connected to the Even Realities app on your phone, a computer browser for setup, and a ChatGPT account with [Dot access](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) and permission to [add custom MCP servers](https://developers.openai.com/api/docs/guides/custom-mcp-server). Use the same account on both devices.
+
+### 1. Pair your glasses on your phone
+
+1. In Even Hub, install [Dots Lens for G2](https://hub.evenrealities.com/catalogue/app.mark.evendotscloud).
+2. Open the [setup dashboard](https://hey-dots-g2.keenranger.chatgpt.site) and sign in with ChatGPT. Choose **Create connection key** or **Show key**, then copy the key.
+3. Return to Dots Lens. Keep the **Server address** set to `https://hey-dots-g2.keenranger.chatgpt.site` without `/mcp`. Paste the key into **Connection key** and tap **Connect**. Keep this reusable key private. Never paste it into a chat or an OAuth form.
+
+### 2. Connect your Dot on a computer
+
+**Already connected?** Skip to step 3. If you need to reconnect the original Sites plugin, use its own setup message in the dashboard’s existing plugin section. Each glasses account supports one Dot subscription. Subscribing a different Dot can replace the current one.
+
+1. In ChatGPT on the web, open **Plugins → + → Add custom MCP server**. Name it **Dots Lens for G2**.
+2. Paste the dashboard’s public MCP address into **Server URL**.
+
+   ```text
+   https://dots-lens-public-mcp.kghnkl0103.workers.dev/mcp
+   ```
+
+3. Select **OAuth**. If asked how to register, choose **Client ID Metadata Document (CIMD)**. Review the warning and create the plugin. Install it and connect your account when prompted.
+4. Check the client name, return address, permissions and glasses account before approving. The plugin can read pending questions, receive new ones, send messages and replies, and run conversation cleanup. Approval returns you to ChatGPT automatically. No manual code is needed.
+5. On the [dashboard](https://hey-dots-g2.keenranger.chatgpt.site), choose **Copy setup message** under the public MCP address. Open your Dot, select the installed plugin, paste the message and send it. This asks Dot to listen for new questions.
+
+### 3. Check your first reply
+
+Open Dots Lens on G2 and keep it open. On your phone, type **2 + 3?** in the message box and tap **Send to Dot**. Look for **5** in the phone’s replies and on your glasses. A subscription or a saved question alone doesn’t confirm delivery.
+
+| If you see… | Try this |
+| --- | --- |
+| A request for an OAuth client ID | Copy the full `workers.dev/mcp` URL from step 2 and use automatic registration. The phone’s `chatgpt.site` address is for pairing. |
+| No plugin or tools in Dot | Check your workspace permissions, then confirm the plugin is installed, connected and selected in Dot before sending the setup message. |
+| A question waiting on the dashboard | Refresh status. Check that the intended Dot subscribed to new questions. If its access has expired, reconnect the plugin and repeat the setup message. |
+| A reply only on the phone | Check the Even app’s G2 connection and reopen Dots Lens on the glasses. |
+
+### 4. Add voice if you want it
+
+Enter your own [Soniox key](#speech-recognition-key) in Dots Lens **on the phone only** and tap **Use this key**. Press and hold on G2, speak and release. Hands-free listening is on by default while the app is active and ready. Say **Hey dots**, then your question, or turn listening off in the phone app. Your phone sends speech directly to Soniox for transcription. Soniox bills your account. Only the transcript goes to the relay.
+
+For help, [open an issue](https://github.com/keenranger/dot-cloud-g2/issues) with the step number and error message. Remove keys, codes, personal details and private messages before sharing.
 
 ## Architecture
+
+Dots Lens for G2 (formerly Lens MCP for G2, source project Dot Cloud G2) uses a Sites-hosted relay and an Even Hub companion. The relay delivers question events to Dot, then returns its MCP reply to the paired G2. A cloud Dot has reported an active subscription. A separate proactive message sent through the native MCP from Codex was physically confirmed on G2. A cloud Dot reply on physical glasses and a complete Mac-off voice round trip remain unverified.
+
+This project is independent of the upstream Dot Link reference checkout (`even-g2-dots`). It does not install a Mac background service or require Tailscale.
 
 ```text
 G2 microphone → Even Hub companion ⇄ Soniox real-time STT (user's key, direct WSS)
@@ -63,22 +109,24 @@ Hosted verification must prove that Sites strips forged identity headers, passes
 
 ## Pair and connect
 
-Setup involves two independent connections. The Even Hub device pairing links the G2 companion to this relay with a connection key and a device bearer token. The ChatGPT MCP connection links Dot to the relay's MCP endpoint at `<origin>/mcp` (hosted: `https://hey-dots-g2.keenranger.chatgpt.site/mcp`). Neither connection substitutes for the other.
+See [Quick start](#quick-start) for installation and the first reply test. Pairing the companion and subscribing Dot are independent steps.
 
-1. Open the hosted setup page and use Sign in with ChatGPT.
-2. Review your personal connection status. No account ID configuration is required. The dashboard shows a sanitized summary of the latest Dot delivery attempt (category, HTTP status, time, retry counts) without utterance text, callback URLs, response bodies, or keys. A receipt means the callback endpoint accepted the event, not that Dot processed it or that G2 displayed a reply.
-3. ChatGPT connection: use the native plugin generated by Sites. The owner can find it under Plugins → Personal → Created by you. In Business/Enterprise, workspace sharing also requires plugin access, Site access, installation and each user's own connection. **Pro and personal accounts cannot currently share a Site-hosted plugin with other ChatGPT users**, and making the Site public does not share its plugin. See [OpenAI's access rules](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites). Do not direct an external user to add this `/mcp` address as a generic custom connector or keep repeating a setup prompt when the plugin is unavailable or asks for an OAuth client ID. Only after the plugin tools are available, ask Dot to subscribe to `utterance.created` with session `g2` and call `reply_to_g2` with the event's `utterance_id`. External personal-account onboarding needs a separately supported public MCP/OAuth deployment; it is not enabled by this compatibility update.
+- **Device pairing.** The companion connects to the Site origin with a connection key and receives a device bearer token. Private-build testers can find an authorized upload in **Me → Apps → Private builds**. Public users install through Even Hub.
+- **External users.** The [public OAuth Worker](external-mcp/) connects a custom ChatGPT plugin to the same glasses account through Site approval. See the [onboarding design](docs/external-mcp-onboarding.md) and [deployment record](docs/external-mcp-release-2026-12-14.md).
+- **Existing Sites plugin.** The publisher can find the native plugin under **Plugins → Personal → Created by you**. Eligible workspace users need both Site and plugin access, installation and their own connection. [Personal and Pro users cannot share the native plugin directly](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites). Its `/mcp` endpoint is reserved for the native integration.
+- **Status.** The dashboard shows a summary of the latest Dot delivery attempt (category, HTTP status, time and retry counts) without utterance text, callback URLs, response bodies or keys. A receipt means the callback endpoint accepted the event. Check the final answer on G2 separately.
 
-   The relay now also accepts `initialize` and `ping` for authenticated clients negotiating `2025-06-18`; it preserves the native `2026-07-28` discovery/events path. This protocol compatibility does not grant plugin access, provide OAuth client registration, or establish a different host's event support.
+### Connection key details
 
-   A separate public MCP/OAuth Worker is implemented in [`external-mcp/`](external-mcp/) with the [external onboarding design and release steps](docs/external-mcp-onboarding.md). Its default flow redirects to the existing Site's Sign in with ChatGPT and returns automatically after approval, with no connection code to copy. A PKCE-bound one-time proof is exchanged internally; Google and reuse of the Site's OpenAI client are not required. The Site exposes external setup only after `EXTERNAL_MCP_ORIGIN` is configured. This source change is not evidence that the public service has been deployed or a second account has connected.
-4. Even Hub device pairing: create a connection key (연결 키) on the setup page. Each signed-in owner has at most one key, and it has no expiry. It can be redeemed repeatedly; each redemption creates a separate device token, limited to 10 redemptions per owner per minute. The device contract is unchanged: `POST /api/device/pair {code}` returns `{token, deviceId}`. Creating a new key invalidates the previous one at once; withdrawing it (`DELETE /api/pairing`) or disconnecting all devices removes it. Already paired devices stay paired when a key is replaced or withdrawn; only disconnecting all devices also revokes them. The dashboard shows the key masked by default. The signed-in owner can reveal and copy it again at any later visit with an explicit `키 확인` (`POST /api/pairing/reveal`: same-origin, owner-scoped, 30 per owner per minute, `Cache-Control: no-store`); `GET /api/pairing` returns only metadata (hash, creation time, whether it can be revealed). The page keeps the plaintext only in memory while it is shown, and hides it on hide, refresh failure, sign-in failure, a key change or page hide; nothing is written to browser storage. The relay keeps the key's SHA-256 hash for redemption and the key itself encrypted with AES-256-GCM (fresh 96-bit IV per key, the owner and hash bound as additional data) under the Sites secret `PAIRING_KEY_ENCRYPTION_KEY` (standard base64 of 32 random bytes). Without a valid secret, creating and revealing fail closed with 503 and the stored key is untouched; redemption, status and existing devices do not depend on the secret. A key that cannot be decrypted (for example after the secret changed) is reported as unrecoverable, not deleted; it still pairs, and the owner can replace it. Codes issued before connection keys (10-minute codes) could not be revealed, were never converted into permanent keys and have all passed their original expiry; devices paired with them stay paired. Create one new key to pair further devices.
-5. Build/package `even-app` with the exact deployed HTTPS relay origin in its network whitelist, then install it through Even Hub (Me > Apps > Private builds for an authorized Private upload). Enter the relay origin (without `/mcp`) and the connection key in the companion (its field is labeled `연결 코드`).
-6. Enter your Soniox API key in the companion's settings (see below). Speak, or type a message and use the Send button. The companion polls for replies while its G2 page is open (it does not stop polling on a phone lock itself; behavior while locked is not yet verified on a device) and sends each whole reply to an event-capturing G2 text container for native wrapping and scrolling (scroll behavior is not yet verified on physical G2); only a reply over the SDK's 2,000-character upgrade limit is split into parts. G2 display acknowledgements confirm the update request, not what is visible on the glasses.
+Each signed-in owner has at most one key, and it has no expiry. It can be redeemed repeatedly; each redemption creates a separate device token, limited to 10 redemptions per owner per minute. The device contract is unchanged: `POST /api/device/pair {code}` returns `{token, deviceId}`. Creating a new key invalidates the previous one at once; withdrawing it (`DELETE /api/pairing`) or disconnecting all devices removes it. Already paired devices stay paired when a key is replaced or withdrawn; only disconnecting all devices also revokes them. The dashboard shows the key masked by default. The signed-in owner can reveal and copy it again at any later visit with an explicit `키 확인` (`POST /api/pairing/reveal`: same-origin, owner-scoped, 30 per owner per minute, `Cache-Control: no-store`); `GET /api/pairing` returns only metadata (hash, creation time, whether it can be revealed). The page keeps the plaintext only in memory while it is shown, and hides it on hide, refresh failure, sign-in failure, a key change or page hide; nothing is written to browser storage. The relay keeps the key's SHA-256 hash for redemption and the key itself encrypted with AES-256-GCM (fresh 96-bit IV per key, the owner and hash bound as additional data) under the Sites secret `PAIRING_KEY_ENCRYPTION_KEY` (standard base64 of 32 random bytes). Without a valid secret, creating and revealing fail closed with 503 and the stored key is untouched; redemption, status and existing devices do not depend on the secret. A key that cannot be decrypted (for example after the secret changed) is reported as unrecoverable, not deleted; it still pairs, and the owner can replace it. Codes issued before connection keys (10-minute codes) could not be revealed, were never converted into permanent keys and have all passed their original expiry; devices paired with them stay paired. Create one new key to pair further devices.
 
-Alternatively say `Hey dots` while the companion is active; listening is on by default and can be turned off. This does not wake an exited or suspended Even app. The interface shows microphone/listening state, and manual and text controls remain available.
+### Delivery details
 
-What the fetched OpenAI docs establish, and what they do not:
+The relay accepts `initialize` and `ping` for authenticated clients negotiating `2025-06-18` and preserves the native `2026-07-28` discovery/events path. The setup message asks Dot to subscribe to `utterance.created` with session `g2` and call `reply_to_g2` with the event's `utterance_id`.
+
+The companion polls for replies while its G2 page is open and sends each whole reply to an event-capturing G2 text container for native wrapping and scrolling. Replies longer than the SDK's 2,000-character upgrade limit are split into parts. G2 display acknowledgements confirm the update request. Actual readability and scroll behavior need verification on physical glasses.
+
+#### OpenAI documentation
 
 - [Get started with your dot](https://learn.chatgpt.com/docs/dots/getting-started): a dot can be set up in the ChatGPT mobile app, desktop app, or a desktop browser (mobile web is not supported), and the same dot continues across devices after setup. The page does not describe adding a custom MCP server to a dot.
 - [Connect a custom MCP server](https://developers.openai.com/api/docs/guides/custom-mcp-server): custom servers are added on ChatGPT on the web over SSE or streaming HTTP. Mobile registration is not described.
@@ -104,7 +152,7 @@ Security notes:
 
 The relay does not receive or persist raw audio. Audio is sent from the phone to Soniox under the user's own account and Soniox's policy. The legacy server-side transcription adapter remains disabled and fails closed before reading audio. Text utterances, replies, proactive agent messages, subscriptions, and device records persist in D1. Proactive messages sent with `send_message_to_g2` carry no device ID and are stored for, and delivered to, every paired device of that owner.
 
-**Version status.** The relay last deployed is Sites version 8 (permanent connection keys, 2026-10-26; see [connection key record](docs/pairing-code-reuse.md)). The last uploaded companion is Even Hub 0.5.0, build 120792, Private ([0.5.0 deployment evidence](docs/release-0.5.0-deployment.md)). The 0.5.1 candidate adds the public policy pages and bumps the companion version only; see [0.5.1 release candidate](docs/release-0.5.1.md). Re-read deployment, upload and store state before acting. The Sites workflow applies migration `0003`; this is not independent verification of hosted D1 schema, atomic batches, returned metadata or quota.
+**Version status (14 December 2026).** [Even Hub](https://hub.evenrealities.com/catalogue/app.mark.evendotscloud) listed 0.8.0. The [external MCP release record](docs/external-mcp-release-2026-12-14.md) identifies the public Worker and Sites version 17. Re-check current releases before publishing. The Sites workflow applies migration `0003`. Hosted D1 schema, atomic batches, returned metadata and quota still require independent verification.
 
 **Public policies.** The [Privacy Notice](https://hey-dots-g2.keenranger.chatgpt.site/privacy) and [Terms of Use](https://hey-dots-g2.keenranger.chatgpt.site/terms) are served by this Site at `/privacy` and `/terms` (`app/privacy/page.tsx`, `app/terms/page.tsx`), effective 2026-10-26, published by keenranger (kghnkl0103@gmail.com). They state no legal name, address, governing law or liability allocation. Keep them in step with any change to the data handling described below.
 
@@ -112,7 +160,7 @@ Conversation retention and deletion (deployed since Sites version 6; the owner a
 
 - **30-day read and delivery cutoff.** Every conversation read, delivery and retry is fenced by `createdAt` in UTC: a record created 30 days or more ago (`createdAt <= now - 30 days`) is no longer returned, delivered, retried or replied to, whether or not it has been physically removed. This covers utterances, replies, proactive messages, legacy rows and rows of revoked devices. A retry of an expired ID gets `410`.
 - **Owner erase.** The signed-in owner can erase all of their conversations immediately from the dashboard (same-origin request with Sites identity only; device tokens cannot call it). One transaction deletes the owner's utterances and messages, writes text-free tombstones (a timestamp only, no content) so that late retries of erased IDs are refused with `410`, and increments a conversation revision. The companion clears its cached replies when it sees the higher revision on its next active poll. Devices, pairing, subscriptions and rate-limit rows are not affected. Tombstones themselves fall under the 30-day cutoff.
-- **Physical cleanup is scheduled, not yet observed unattended.** On 2026-10-26 a native Sites automation was configured for a daily run at 03:00 Asia/Seoul, and one manual hosted run of the maintenance tool succeeded with nothing eligible (0 rows deleted). No unattended scheduled run has been observed, and deletion of a nonzero backlog and its quota use remain unverified. Each run targets up to 20,000 rows through bounded, rate-limited maintenance tool calls (at most 20 rounds of 1,000 rows, with 41 SQL statements including rate limiting). Physical removal after the 30-day cutoff can lag by up to 24 hours while the job is healthy; failed runs and backlogs beyond one run's capacity add further delay. A bounded fallback sweep also runs on each utterance submission. No physical deletion on exactly day 30 is claimed.
+- **The daily cleanup schedule was disabled at the 14 December 2026 check.** On 2026-10-26 a native Sites automation was configured for a daily run at 03:00 Asia/Seoul, and one manual hosted run of the maintenance tool succeeded with nothing eligible (0 rows deleted). No unattended scheduled run has been observed, and deletion of a nonzero backlog and its quota use remain unverified. Each run targets up to 20,000 rows through bounded, rate-limited maintenance tool calls (at most 20 rounds of 1,000 rows, with 41 SQL statements including rate limiting). Physical removal after the 30-day cutoff can lag by up to 24 hours while the job is healthy; failed runs and backlogs beyond one run's capacity add further delay. A bounded fallback sweep also runs on each utterance submission. No physical deletion on exactly day 30 is claimed.
 - **Outside the relay's reach.** Content already sent to ChatGPT (Dot) or Soniox, or already shown on the phone or G2, cannot be erased by the relay. Provider copies, infrastructure logs and backups are outside this guarantee and have not been audited.
 - Expired pairing, subscription and rate-limit rows become unusable but are not purged by a scheduled job.
 
@@ -135,7 +183,7 @@ Each page's footer links to the [usage guide and source](https://github.com/keen
 - Actual Dot event subscription: a real Dot has reported subscribed. Signed callback delivery of a spoken utterance and its correlated reply: unverified.
 - Real Korean audio transcription through phone-direct Soniox and its latency: unverified; requires a user-supplied key and an actual recording on the phone.
 - Full Mac-off voice round trip (speech, transcript, Dot reply, G2 display): unverified.
-- Retention and owner erase: deployed through Sites, but independent hosted D1 checks, a scheduled purge actually removing rows, the companion clearing its cache on a real G2 after an erase, and ChatGPT tool behavior after an erase are unverified. The daily purge is configured (2026-10-26) but no unattended run has been observed.
+- Retention and owner erase: deployed through Sites, but independent hosted D1 checks, a scheduled purge actually removing rows, the companion clearing its cache on a real G2 after an erase, and ChatGPT tool behavior after an erase are unverified. The daily purge configured on 2026-10-26 was disabled at the 2026-12-14 check.
 - Physical G2 microphone, gestures, Hangul glyphs, and paging: unverified. A proactive native-MCP message from the root Codex development conversation was physically confirmed on G2 by the user; a cloud-Dot-initiated reply on a physical G2 has not been observed.
 
 No local check proves these external gates. The goal remains open until the requested real account/device round trip works.
@@ -153,7 +201,7 @@ No local check proves these external gates. The goal remains open until the requ
 
 Physical sweeps delete expired conversation content and atomically leave owner-scoped, text-free ID fences (identifiers and sweep timestamp only). These fences reject same-ID retries with `410` for 30 further days from the sweep, then expire without replacement. This is bounded retry protection, not a permanent ID guarantee.
 
-Each maintenance invocation targets at most 20,000 rows and uses at most 41 SQL statements including rate limiting. Fence insertion and later deletion add metadata storage and index writes; hosted D1 plan, quota, actual rows written and batch-result behavior remain unverified activation gates. The first hosted sweep (2026-10-26) succeeded with nothing eligible, so it did not measure deletion writes; the daily 03:00 Asia/Seoul automation is configured but has not been observed running unattended.
+Each maintenance invocation targets at most 20,000 rows and uses at most 41 SQL statements including rate limiting. Fence insertion and later deletion add metadata storage and index writes; hosted D1 plan, quota, actual rows written and batch-result behavior remain unverified activation gates. The first hosted sweep (2026-10-26) succeeded with nothing eligible, so it did not measure deletion writes; the daily 03:00 Asia/Seoul automation was disabled at the 2026-12-14 check.
 
 Submission-time fallback cleanup is best-effort: failure logs only the constant, non-content warning `retention_fallback_sweep_failed` and does not block a fresh submission. Read and expiry fences still apply; insertion failures remain errors.
 

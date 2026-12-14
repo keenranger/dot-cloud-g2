@@ -37,14 +37,13 @@ const en = {
     headerNote: "FOR EVEN G2 × CHATGPT DOT",
     language: "Language",
     signOut: "Sign out",
-    eyebrow: "ASK WITHOUT REACHING FOR YOUR PHONE",
-    titleLines: ["Ask on your glasses.", "Read Dot's reply right there."],
+    titleLines: ["Ask your Dot.", "See the reply."],
+    question: "How do you say “thank you” in Italian?",
     intro: "Speak to your ChatGPT Dot from Even G2 and read the answer on your lenses.",
     needs:
       "You'll need your G2 connected to the Even Hub app on your phone, ChatGPT in a computer browser for a one-time setup, and a Soniox account if you want to ask by voice.",
     flowLabel: "How it works",
     flow: ["You speak on G2", "Dot answers", "You read it on G2"],
-    signInEyebrow: "GET STARTED",
     signInTitle: "Sign in to set up your glasses",
     signInBody:
       "Sign in with your ChatGPT account to pair your G2 and connect your Dot. There is nothing to install on your computer.",
@@ -91,7 +90,7 @@ const en = {
     devices: "Paired glasses",
     deviceCount: (n: number) => `${n}`,
     dot: "Dot",
-    dotSubscribed: "Listening",
+    dotSubscribed: "Subscribed",
     dotWaiting: "Not connected yet",
     pending: "Questions waiting for Dot",
     pendingCount: (n: number) => `${n}`,
@@ -110,7 +109,11 @@ const en = {
       `Last question sent to Dot: ${label}, ${at}. Waiting for a reply: ${awaiting}. Retrying: ${retrying}. Stopped retrying: ${stopped}. Received means Dot got the question, not that it has answered or that the answer is on your glasses.`,
 
     pairTitle: "Step 1: Pair your glasses",
-    pairBody: `On your phone, open ${PRODUCT_NAME} in the Even Hub app and enter the server address and connection key below. Keep your G2 connected to your phone. This is separate from your ChatGPT sign-in.`,
+    pairSteps: [
+      `Connect G2 to your phone. Open ${PRODUCT_NAME} in Even Hub.`,
+      "Create or reveal your key here. Copy it only into the phone’s Connection key field.",
+      "Check the server address below, without /mcp. Tap Connect on your phone, then refresh status here.",
+    ],
     serverAddress: "Server address",
     addressPending: "Getting the address…",
     keyHelp:
@@ -154,9 +157,13 @@ const en = {
     copyPrompt: "Copy setup message",
     // The event name, session, tool and utterance_id are the relay contract; keep them verbatim in every locale.
     dotPrompt: (connector: string) =>
-      `Subscribe to the "utterance.created" event from the connector at ${connector || "this site's /mcp address"} with session "g2". When a new voice question arrives, answer it in the language it was asked in, then call reply_to_g2 with the same utterance_id you received and your answer as text. Before slow work such as searching or using tools, first call acknowledge_g2_utterance with the same utterance_id and a short note, in your own words, about what you are going to do; don't send a formulaic "received" message. Don't tell me you're connected until an event has actually arrived.`,
+      `Subscribe to the "utterance.created" event from the connector at ${connector || "this site's /mcp address"} with session "g2". When a new question arrives, answer it in the language it was asked in, then call reply_to_g2 with the same utterance_id you received and your answer as text. Before slow work such as searching or using tools, first call acknowledge_g2_utterance with the same utterance_id and a short note, in your own words, about what you are going to do; don't send a formulaic "received" message. Don't tell me you're connected until an event has actually arrived.`,
 
-    speechTitle: "Step 3: Turn on voice questions",
+    askTitle: "Step 3: Test a typed question",
+    askBody:
+      "Type “2 + 3?” in the phone app and send it to Dot. Look for 5 in the reply on G2. If nothing arrives, refresh status and check the subscription in step 2.",
+
+    speechTitle: "Step 4: Voice (optional)",
     speechBody:
       "To ask by voice, add your own Soniox API key in the phone app. You can skip this step if you only type your questions. Never enter the key on this website.",
     speechSteps: [
@@ -179,10 +186,6 @@ const en = {
     deleteForever: "Delete history permanently",
     deleting: "Deleting…",
     deleteStart: "Delete conversation history",
-
-    askTitle: "Step 4: Ask from your G2",
-    askBody:
-      "After steps 1 and 2, type a question in the phone app, or speak once step 3 is done. Dot's answer appears on your glasses.",
 
     copied: "Copied.",
     copyUnavailable: "Couldn't copy automatically. Select the text and copy it yourself.",
@@ -226,14 +229,13 @@ const ko: Copy = {
     headerNote: "EVEN G2 × CHATGPT DOT",
     language: "언어",
     signOut: "로그아웃",
-    eyebrow: "휴대폰을 꺼내지 않고 묻기",
-    titleLines: ["안경에서 묻고,", "Dot의 답을 바로 읽으세요."],
+    titleLines: ["안경에서 묻고,", "바로 읽으세요."],
+    question: "이탈리아어로 고맙다는 말은?",
     intro: "Even G2에서 ChatGPT Dot에게 말하고, 답변을 안경 화면에서 확인하세요.",
     needs:
       "휴대폰의 Even Hub 앱에 연결된 G2, 한 번만 설정하면 되는 컴퓨터 브라우저의 ChatGPT, 음성으로 질문하려면 Soniox 계정이 필요합니다.",
     flowLabel: "사용 흐름",
     flow: ["G2에서 말하기", "Dot이 답변", "G2에서 읽기"],
-    signInEyebrow: "시작하기",
     signInTitle: "로그인하고 안경 연결 시작하기",
     signInBody: "ChatGPT 계정으로 로그인하면 G2를 페어링하고 Dot을 연결할 수 있습니다. 컴퓨터에 설치할 것은 없습니다.",
     signIn: "ChatGPT로 로그인",
@@ -278,7 +280,7 @@ const ko: Copy = {
     devices: "연결된 안경",
     deviceCount: (n) => `${n}대`,
     dot: "Dot",
-    dotSubscribed: "듣는 중",
+    dotSubscribed: "구독 중",
     dotWaiting: "아직 연결 안 됨",
     pending: "Dot의 답을 기다리는 질문",
     pendingCount: (n) => `${n}건`,
@@ -297,7 +299,11 @@ const ko: Copy = {
       `최근 Dot에 보낸 질문: ${label}, ${at}. 답변 대기 ${awaiting}건, 재시도 대기 ${retrying}건, 재시도 중단 ${stopped}건. 받음은 Dot이 질문을 받았다는 뜻이며, 답했거나 안경에 표시되었다는 뜻은 아닙니다.`,
 
     pairTitle: "1단계: 안경 페어링",
-    pairBody: `휴대폰의 Even Hub 앱에서 ${PRODUCT_NAME}를 열고 아래 서버 주소와 연결 키를 입력하세요. G2가 휴대폰에 연결되어 있어야 합니다. ChatGPT 로그인과는 별개입니다.`,
+    pairSteps: [
+      `휴대폰에 G2를 연결하고 Even Hub에서 ${PRODUCT_NAME}를 여세요.`,
+      "여기서 연결 키를 만들거나 확인한 뒤 휴대폰의 ‘연결 키’ 칸에만 붙여 넣으세요.",
+      "휴대폰 서버 주소가 아래 주소와 같은지 확인하세요. /mcp는 붙이지 마세요. 휴대폰에서 ‘연결’을 누른 뒤 여기서 상태를 새로고침하세요.",
+    ],
     serverAddress: "서버 주소",
     addressPending: "주소 확인 중…",
     keyHelp:
@@ -339,9 +345,13 @@ const ko: Copy = {
     promptLabel: "Dot에 보낼 설정 요청",
     copyPrompt: "설정 요청 복사",
     dotPrompt: (connector) =>
-      `${connector || "이 사이트의 /mcp 주소"} 커넥터의 "utterance.created" 이벤트를 session "g2"로 구독해 줘. 새 음성 질문을 받으면 질문한 언어로 답하고, reply_to_g2에 받은 것과 동일한 utterance_id와 답변을 text로 보내 줘. 검색이나 도구 사용처럼 시간이 걸리는 작업을 하기 전에는 먼저 acknowledge_g2_utterance에 같은 utterance_id와 무엇을 할지 직접 쓴 짧은 응답을 질문한 언어로 보내 줘. "접수했습니다" 같은 형식적인 문구는 보내지 마. 이벤트가 실제로 도착하기 전에는 연결되었다고 말하지 마.`,
+      `${connector || "이 사이트의 /mcp 주소"} 커넥터의 "utterance.created" 이벤트를 session "g2"로 구독해 줘. 새 질문을 받으면 질문한 언어로 답하고, reply_to_g2에 받은 것과 동일한 utterance_id와 답변을 text로 보내 줘. 검색이나 도구 사용처럼 시간이 걸리는 작업을 하기 전에는 먼저 acknowledge_g2_utterance에 같은 utterance_id와 무엇을 할지 직접 쓴 짧은 응답을 질문한 언어로 보내 줘. "접수했습니다" 같은 형식적인 문구는 보내지 마. 이벤트가 실제로 도착하기 전에는 연결되었다고 말하지 마.`,
 
-    speechTitle: "3단계: 음성 질문 켜기",
+    askTitle: "3단계: 문자로 답변 확인",
+    askBody:
+      "휴대폰 앱에 ‘2 + 3은?’을 입력하고 ‘Dot에 전송’을 누르세요. G2에 답변 5가 보이면 성공입니다. 답이 없으면 상태를 새로고침하고 2단계의 Dot 구독을 확인하세요.",
+
+    speechTitle: "4단계: 음성 설정(선택)",
     speechBody:
       "음성으로 질문하려면 휴대폰 앱에 본인의 Soniox API 키를 입력하세요. 질문을 직접 입력만 한다면 이 단계는 건너뛰어도 됩니다. 이 사이트에는 키를 입력하지 마세요.",
     speechSteps: [
@@ -364,10 +374,6 @@ const ko: Copy = {
     deleteForever: "대화 기록 영구 삭제",
     deleting: "삭제 중…",
     deleteStart: "대화 기록 삭제",
-
-    askTitle: "4단계: G2에서 묻기",
-    askBody:
-      "1·2단계를 마치면 휴대폰 앱에서 질문을 입력하고, 3단계까지 마치면 말로도 물을 수 있습니다. Dot의 답변이 안경에 표시됩니다.",
 
     copied: "복사했습니다.",
     copyUnavailable: "자동 복사를 사용할 수 없습니다. 표시된 내용을 직접 선택해 복사해 주세요.",

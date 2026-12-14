@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#fff"/><stop offset=".17" stop-color="#828991"/>
+      <stop offset=".32" stop-color="#343941"/><stop offset=".46" stop-color="#e0e4eb"/>
+      <stop offset=".73" stop-color="#414750"/><stop offset=".94" stop-color="#9ba2ad"/><stop offset="1" stop-color="#454850"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".1" y1="0" x2=".8" y2=".7">
+      <stop stop-color="#97b6ff" stop-opacity=".34"/><stop offset=".22" stop-color="#769bff" stop-opacity=".13"/>
+      <stop offset=".65" stop-color="#15191f" stop-opacity=".6"/><stop offset="1" stop-color="#324165" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="arm" x1="0" y1="0" x2="1" y2=".4">
+      <stop stop-color="#656c79"/><stop offset=".4" stop-color="#202630"/><stop offset=".8" stop-color="#14171e"/><stop offset="1" stop-color="#393e48"/>
+    </linearGradient>
+    <linearGradient id="reflection" x1="0" y1="0" x2=".5" y2=".5">
+      <stop stop-color="#ebf3ff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".85" fill="#b6cfff" opacity=".45"/>
+    </pattern>
+    <path id="left" d="M49 140Q43 119 67 115Q157 97 276 117Q315 123 303 163L280 235Q261 291 190 291L133 288Q77 285 67 226Z"/>
+    <path id="right" d="M355 129Q357 112 388 109Q474 93 578 109Q603 113 594 143L572 213Q556 266 497 272L447 275Q392 277 377 227L356 155Q353 141 355 129Z"/>
+    <g id="frame"><use href="#left"/><use href="#right"/></g>
+  </defs>
+  <g transform="rotate(-10 320 180)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M39 122 286 50Q327 39 363 62L402 91Q411 103 395 105L347 79Q321 66 294 78L91 154 49 149Z" fill="url(#arm)" stroke="#464d59" stroke-width="2"/>
+    <path d="M610 111 504 47Q473 31 435 44L344 78Q331 86 347 93L441 68Q464 62 481 76L582 148 607 139Z" fill="url(#arm)" stroke="#4c515d" stroke-width="2"/>
+    <path d="M43 121 274 54M610 112 510 51" stroke="url(#rim)" stroke-width="3"/>
+    <use href="#frame" fill="url(#glass)" stroke="#13181e" stroke-width="16"/>
+    <use href="#frame" stroke="url(#rim)" stroke-width="9"/>
+    <use href="#frame" stroke="#242a34" stroke-width="5"/>
+    <use href="#frame" transform="translate(0 -3)" stroke="#e0e6f5" stroke-opacity=".55" stroke-width="1.5"/>
+    <path d="M61 130Q157 109 252 123L101 258Q84 241 80 210ZM367 127Q439 107 520 114L409 250Q392 232 382 192Z" fill="url(#reflection)"/>
+    <path d="M382 135Q448 119 541 125L522 227Q479 246 412 235Z" fill="url(#dots)"/>
+    <path d="M312 149Q331 131 349 147M287 229Q307 193 313 192M373 220Q355 183 348 184" stroke="url(#rim)" stroke-width="7"/>
+    <path d="M306 198 296 222M354 191 364 217" stroke="#495160" stroke-width="12"/>
+    <path d="M37 127 49 129M599 118 611 116" stroke="#313844" stroke-width="21"/>
+    <path d="M34 122 46 124M602 113 612 112" stroke="#e7ebef" stroke-width="2"/>
+    <path d="M416 164h60m-60 14h104m-104 14h80" stroke="#adcaff" stroke-width="4" opacity=".88"/>
+  </g>
+</svg>

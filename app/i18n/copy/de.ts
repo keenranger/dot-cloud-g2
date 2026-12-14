@@ -9,14 +9,13 @@ export const de: Copy = {
     headerNote: "FÜR EVEN G2 × CHATGPT DOT",
     language: "Sprache",
     signOut: "Abmelden",
-    eyebrow: "FRAGEN, OHNE ZUM HANDY ZU GREIFEN",
-    titleLines: ["Frag über deine Brille.", "Lies Dots Antwort direkt dort."],
+    titleLines: ["Frag Dot.", "Lies die Antwort."],
+    question: "Wie sagt man Danke auf Italienisch?",
     intro: "Sprich über Even G2 mit deinem ChatGPT Dot und lies die Antwort auf deinen Gläsern.",
     needs:
       "Du brauchst deine G2, verbunden mit der Even Hub App auf deinem Handy, ChatGPT in einem Browser auf dem Computer für die einmalige Einrichtung und ein Soniox-Konto, wenn du per Sprache fragen möchtest.",
     flowLabel: "So funktioniert es",
     flow: ["Du sprichst auf der G2", "Dot antwortet", "Du liest es auf der G2"],
-    signInEyebrow: "LOS GEHT'S",
     signInTitle: "Anmelden, um deine Brille einzurichten",
     signInBody:
       "Melde dich mit deinem ChatGPT-Konto an, um deine G2 zu koppeln und deinen Dot zu verbinden. Auf deinem Computer musst du nichts installieren.",
@@ -63,7 +62,7 @@ export const de: Copy = {
     devices: "Gekoppelte Brillen",
     deviceCount: (n) => `${n}`,
     dot: "Dot",
-    dotSubscribed: "Hört zu",
+    dotSubscribed: "Abonniert",
     dotWaiting: "Noch nicht verbunden",
     pending: "Fragen, die auf Dot warten",
     pendingCount: (n) => `${n}`,
@@ -82,7 +81,11 @@ export const de: Copy = {
       `Letzte an Dot gesendete Frage: ${label}, ${at}. Warten auf Antwort: ${awaiting}. Neuer Versuch geplant: ${retrying}. Keine weiteren Versuche: ${stopped}. „Erhalten“ heißt, dass Dot die Frage bekommen hat – nicht, dass Dot geantwortet hat oder die Antwort auf deiner Brille ist.`,
 
     pairTitle: "Schritt 1: Brille koppeln",
-    pairBody: `Öffne auf deinem Handy ${PRODUCT_NAME} in der Even Hub App und gib die Serveradresse und den Verbindungsschlüssel unten ein. Lass deine G2 mit dem Handy verbunden. Das ist unabhängig von deiner ChatGPT-Anmeldung.`,
+    pairSteps: [
+      `Verbinde die G2 mit dem Handy und öffne ${PRODUCT_NAME} in Even Hub.`,
+      "Erstelle hier einen Schlüssel oder zeige ihn an. Füge ihn nur im Schlüsselfeld auf dem Handy ein.",
+      "Prüfe die Serveradresse unten, ohne /mcp. Tippe auf dem Handy auf Verbinden und aktualisiere hier den Status.",
+    ],
     serverAddress: "Serveradresse",
     addressPending: "Adresse wird ermittelt…",
     keyHelp:
@@ -125,9 +128,13 @@ export const de: Copy = {
     promptLabel: "Einrichtungsnachricht für Dot",
     copyPrompt: "Einrichtungsnachricht kopieren",
     dotPrompt: (connector) =>
-      `Abonniere das Ereignis "utterance.created" vom Connector unter ${connector || "der /mcp-Adresse dieser Website"} mit der session "g2". Wenn eine neue Sprachfrage eintrifft, beantworte sie in der Sprache, in der sie gestellt wurde, und rufe dann reply_to_g2 mit derselben utterance_id, die du erhalten hast, und deiner Antwort als text auf. Rufe vor langsamer Arbeit wie Suchen oder Werkzeugnutzung zuerst acknowledge_g2_utterance mit derselben utterance_id und einer kurzen, eigenen Notiz dazu auf, was du tun wirst; sende keine formelhafte „Erhalten“-Meldung. Sag mir erst, dass du verbunden bist, wenn tatsächlich ein Ereignis angekommen ist.`,
+      `Abonniere das Ereignis "utterance.created" vom Connector unter ${connector || "der /mcp-Adresse dieser Website"} mit der session "g2". Wenn eine neue Frage eintrifft, beantworte sie in der Sprache, in der sie gestellt wurde, und rufe dann reply_to_g2 mit derselben utterance_id, die du erhalten hast, und deiner Antwort als text auf. Rufe vor langsamer Arbeit wie Suchen oder Werkzeugnutzung zuerst acknowledge_g2_utterance mit derselben utterance_id und einer kurzen, eigenen Notiz dazu auf, was du tun wirst; sende keine formelhafte „Erhalten“-Meldung. Sag mir erst, dass du verbunden bist, wenn tatsächlich ein Ereignis angekommen ist.`,
 
-    speechTitle: "Schritt 3: Sprachfragen einschalten",
+    askTitle: "Schritt 3: Textfrage testen",
+    askBody:
+      "Sende „2 + 3?“ in der Handy-App an Dot. Auf der G2 sollte die Antwort 5 erscheinen. Falls nicht, aktualisiere den Status und prüfe das Abo in Schritt 2.",
+
+    speechTitle: "Schritt 4: Sprache (optional)",
     speechBody:
       "Um per Sprache zu fragen, füge in der Handy-App deinen eigenen Soniox-API-Schlüssel hinzu. Wenn du deine Fragen nur tippst, kannst du diesen Schritt überspringen. Gib den Schlüssel niemals auf dieser Website ein.",
     speechSteps: [
@@ -150,10 +157,6 @@ export const de: Copy = {
     deleteForever: "Verlauf endgültig löschen",
     deleting: "Wird gelöscht…",
     deleteStart: "Gesprächsverlauf löschen",
-
-    askTitle: "Schritt 4: Über die G2 fragen",
-    askBody:
-      "Nach Schritt 1 und 2 tippst du eine Frage in der Handy-App ein; nach Schritt 3 kannst du auch sprechen. Dots Antwort erscheint auf deiner Brille.",
 
     copied: "Kopiert.",
     copyUnavailable: "Automatisches Kopieren war nicht möglich. Markiere den Text und kopiere ihn selbst.",

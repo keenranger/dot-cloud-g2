@@ -24,9 +24,6 @@ export default function PolicyPage({
     <div className="shell" lang={langTag(locale)}>
       <header className="site-header">
         <Link className="brand" href={localePath(locale)} aria-label={t.page.home}>
-          <span className="brand-mark" aria-hidden="true">
-            g2
-          </span>{" "}
           {PRODUCT_NAME}
         </Link>
         <LanguageSwitch locale={locale} action={`/${page}`} />

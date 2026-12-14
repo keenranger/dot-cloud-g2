@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Locale } from "@/lib/locale";
 import PolicyPage, { CONTACT_EMAIL, RELAY_ORIGIN } from "../components/policy-page";
+import ExternalPrivacy from "../components/external-privacy";
 import { PRODUCT_NAME, copy } from "../i18n/dashboard";
 import { requestLocale } from "../i18n/request-locale";
 import * as de from "./i18n/de";
@@ -43,6 +44,7 @@ export default async function Privacy({ searchParams }: Props) {
   return (
     <PolicyPage locale={locale} page="privacy" title={copy[locale].page.privacy}>
       <Body />
+      <ExternalPrivacy locale={locale} />
     </PolicyPage>
   );
 }

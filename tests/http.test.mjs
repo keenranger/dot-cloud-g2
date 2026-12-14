@@ -45,6 +45,11 @@ const revoke = await import("../app/api/devices/revoke/route.ts");
 const conversations = await import("../app/api/conversations/delete/route.ts");
 const transcribe = await import("../app/api/device/transcribe/route.ts");
 const mcp = await import("../app/mcp/route.ts");
+const external = await import("../app/api/external-mcp/route.ts");
+const externalConnection = await import("../app/api/external-mcp/connection/route.ts");
+const externalExchange = await import("../app/api/external-mcp/exchange/route.ts");
+const externalBrowser = await import("../app/connect/external/route.ts");
+const { ExternalConnections } = await import("../lib/relay/external.ts");
 
 function ownerRequest(owner, path, body, extra = {}) {
   return new Request(`https://relay.test${path}`, {
@@ -607,4 +612,278 @@ test("MCP acknowledgement and final reach the device poll, which never waits for
   // The callback settled after the reply; the answered utterance stays answered and nothing was sent twice.
   assert.deepEqual(delivered, [id]);
   assert.equal(JSON.parse((await tool("alice", "get_pending_utterances")).content[0].text).utterances.length, 0);
+});
+
+test("ordinary MCP clients initialize, negotiate a version and keep their response envelope", async (t) => {
+  const db = database();
+  globalThis.__relayTestEnv.DB = db;
+  t.after(() => db.sqlite.close());
+  async function call(method, params, protocol, authenticated = true) {
+    return mcp.POST(
+      new Request("https://relay.test/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authenticated ? { "oai-authenticated-user-id": "external-user" } : {}),
+          ...(protocol ? { "MCP-Protocol-Version": protocol } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 21, method, ...(params ? { params } : {}) }),
+      }),
+    );
+  }
+  const params = {
+    protocolVersion: "2025-06-18",
+    capabilities: {},
+    clientInfo: { name: "ordinary-client", version: "1" },
+  };
+  const initialized = await (await call("initialize", params)).json();
+  assert.equal(initialized.error, undefined);
+  assert.equal(initialized.result.protocolVersion, "2025-06-18");
+  assert.equal(initialized.result.resultType, undefined);
+  assert.deepEqual(initialized.result.capabilities, { tools: {}, events: {} });
+  const negotiated = await (await call("initialize", { ...params, protocolVersion: "future-client-version" })).json();
+  assert.equal(negotiated.result.protocolVersion, "2025-06-18");
+  const listed = await (await call("tools/list", {}, "2025-06-18")).json();
+  assert(listed.result.tools.some((tool) => tool.name === "reply_to_g2"));
+  assert.equal(listed.result.resultType, undefined);
+  const events = await (await call("events/list", {}, "2025-06-18")).json();
+  assert.equal(events.result.events[0].name, "utterance.created");
+  assert.equal(events.result.resultType, undefined);
+  assert.deepEqual((await (await call("ping", {}, "2025-06-18")).json()).result, {});
+  assert.equal((await call("initialize", params, undefined, false)).status, 401);
+  const invalid = await (await call("initialize", { ...params, protocolVersion: 1 })).json();
+  assert.equal(invalid.error.code, -32602);
+});
+
+test("external connection proves a Site owner once, isolates tools, and revokes calls and future events", async (t) => {
+  const db = database();
+  globalThis.__relayTestEnv.DB = db;
+  globalThis.__relayTestEnv.EXTERNAL_MCP_ORIGIN = "https://public-mcp.test";
+  const originalFetch = globalThis.fetch;
+  let events = 0;
+  globalThis.fetch = async (_url, options) => {
+    const payload = JSON.parse(options.body);
+    if (payload.type === "verification") return Response.json({ challenge: payload.challenge });
+    events++;
+    return new Response(null, { status: 204 });
+  };
+  t.after(() => {
+    db.sqlite.close();
+    globalThis.fetch = originalFetch;
+    delete globalThis.__relayTestEnv.EXTERNAL_MCP_ORIGIN;
+  });
+  const alice = await provision("alice"),
+    bob = await provision("bob");
+  const path = "/api/external-mcp/connection";
+  assert.equal(
+    (await externalConnection.POST(ownerRequest("alice", path, {}, { Origin: "https://evil.test" }))).status,
+    403,
+  );
+  assert.equal(
+    (
+      await externalConnection.POST(
+        new Request(`https://relay.test${path}`, { method: "POST", headers: { Origin: "https://relay.test" } }),
+      )
+    ).status,
+    401,
+  );
+  const { code } = await (await externalConnection.POST(ownerRequest("alice", path, {}))).json();
+  assert(!JSON.stringify(db.sqlite.prepare("SELECT * FROM relay_records").all()).includes(code));
+  const exchangeRequest = (code) =>
+    new Request("https://relay.test/api/external-mcp/exchange", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+  const exchanged = await externalExchange.POST(exchangeRequest(code));
+  assert.equal(exchanged.status, 200);
+  assert.equal(exchanged.headers.get("cache-control"), "no-store");
+  const { token, subject } = await exchanged.json();
+  assert.match(subject, /^site_[a-f0-9]{64}$/);
+  assert(!subject.includes("alice"));
+  assert(!JSON.stringify(db.sqlite.prepare("SELECT * FROM relay_records").all()).includes(token));
+  assert.equal((await externalExchange.POST(exchangeRequest(code))).status, 401);
+  assert.equal((await (await externalConnection.GET(ownerRequest("bob", path))).json()).connectionCount, 0);
+  async function call(method, params = {}, headers = {}) {
+    return external.POST(
+      new Request("https://relay.test/api/external-mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+          "MCP-Protocol-Version": "2025-06-18",
+          ...headers,
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }),
+    );
+  }
+  assert.equal((await external.POST(ownerRequest("alice", "/api/external-mcp", {}))).status, 403);
+  const id = randomUUID();
+  await utterances.POST(deviceRequest(alice.token, "/api/device/utterances", { id, text: "alice question" }));
+  await utterances.POST(deviceRequest(bob.token, "/api/device/utterances", { id: randomUUID(), text: "bob question" }));
+  const pending = await (
+    await call("tools/call", { name: "get_pending_utterances", arguments: {} }, { "oai-authenticated-user-id": "bob" })
+  ).json();
+  assert.deepEqual(
+    JSON.parse(pending.result.content[0].text).utterances.map((u) => u.utterance_id),
+    [id],
+  );
+  const subscribed = await (
+    await call("events/subscribe", {
+      name: "utterance.created",
+      arguments: { session_id: "g2" },
+      delivery: {
+        mode: "webhook",
+        url: "https://connectors.api.openai.com/alice",
+        secret: `whsec_${Buffer.alloc(32, 7).toString("base64")}`,
+      },
+    })
+  ).json();
+  assert(!subscribed.error);
+  await utterances.POST(
+    deviceRequest(alice.token, "/api/device/utterances", { id: randomUUID(), text: "before disconnect" }),
+  );
+  assert.equal(events, 1);
+  // Preserve a snapshot to emulate a subscribe that settles just after a concurrent revoke.
+  const snapshot = db.sqlite
+    .prepare("SELECT * FROM relay_records WHERE owner = 'alice' AND kind = 'subscription'")
+    .get();
+  await externalConnection.DELETE(
+    new Request(`https://relay.test${path}`, {
+      method: "DELETE",
+      headers: {
+        Origin: "https://relay.test",
+        "oai-authenticated-user-id": "alice",
+      },
+    }),
+  );
+  assert.equal((await call("tools/list")).status, 401);
+  db.sqlite
+    .prepare("INSERT OR REPLACE INTO relay_records VALUES (?,?,?,?,?)")
+    .run(snapshot.owner, snapshot.kind, snapshot.id, snapshot.value, snapshot.expires_at);
+  await utterances.POST(
+    deviceRequest(alice.token, "/api/device/utterances", { id: randomUUID(), text: "after disconnect" }),
+  );
+  assert.equal(events, 1, "a late stale subscription must not deliver after its grant was revoked");
+  assert.equal(JSON.parse((await tool("alice", "get_status")).content[0].text).subscribed, false);
+  assert.equal((await messages.GET(deviceRequest(alice.token, "/api/device/messages"))).status, 200);
+  assert.equal((await messages.GET(deviceRequest(bob.token, "/api/device/messages"))).status, 200);
+});
+
+test("external codes and grants expire at the boundary and owner revocation keeps native subscriptions", async (t) => {
+  const db = database();
+  t.after(() => db.sqlite.close());
+  let now = 100_000;
+  const links = new ExternalConnections(db, "https://public-mcp.test", () => now);
+  const { code } = await links.issue("alice");
+  now += 10 * 60_000;
+  await assert.rejects(links.exchange(code), /invalid or expired/);
+  const fresh = await links.issue("alice");
+  const otherAudience = new ExternalConnections(db, "https://other-mcp.test", () => now);
+  await assert.rejects(otherAudience.exchange(fresh.code), /invalid or expired/);
+  const { token } = await links.exchange(fresh.code);
+  const request = new Request("https://relay.test/api/external-mcp", { headers: { Authorization: `Bearer ${token}` } });
+  assert.equal((await links.authenticate(request)).owner, "alice");
+  now += 90 * 86_400_000;
+  await assert.rejects(links.authenticate(request), /expired or was disconnected/);
+  db.sqlite
+    .prepare("INSERT INTO relay_records VALUES ('alice','subscription','g2',?,?)")
+    .run(JSON.stringify({ id: "native", expiresAt: now + 1000 }), now + 1000);
+  await links.revoke("alice");
+  assert.equal(
+    JSON.parse(db.sqlite.prepare("SELECT value FROM relay_records WHERE kind = 'subscription'").get().value).id,
+    "native",
+  );
+});
+
+test("browser linking uses native login, explicit same-origin consent and a fixed PKCE-bound callback", async (t) => {
+  const db = database();
+  globalThis.__relayTestEnv.DB = db;
+  globalThis.__relayTestEnv.EXTERNAL_MCP_ORIGIN = "https://public-mcp.test";
+  t.after(() => {
+    db.sqlite.close();
+    delete globalThis.__relayTestEnv.EXTERNAL_MCP_ORIGIN;
+  });
+  const verifier = "v".repeat(43);
+  const challenge = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).toString(
+    "base64url",
+  );
+  const flow = new URLSearchParams({ state: "s".repeat(43), challenge, lang: "ko" });
+  const path = `/connect/external?${flow}`;
+  const guest = await externalBrowser.GET(new Request(`https://relay.test${path}`));
+  assert.equal(guest.status, 200);
+  const guestHtml = await guest.text();
+  assert(!guestHtml.includes("<form"));
+  const signIn = new URL(guestHtml.match(/href="([^"]+)"/)[1].replaceAll("&#38;", "&"), "https://relay.test");
+  assert.equal(signIn.pathname, "/signin-with-chatgpt");
+  assert.equal(signIn.searchParams.get("return_to"), path);
+  const screen = await externalBrowser.GET(
+    ownerRequest("alice", path, undefined, { "oai-authenticated-user-email": "alice<&@test" }),
+  );
+  assert.equal(screen.status, 200);
+  assert.equal(screen.headers.get("x-frame-options"), "DENY");
+  assert.equal(screen.headers.get("referrer-policy"), "same-origin");
+  const html = await screen.text();
+  assert(html.includes("alice&#60;&#38;@test"));
+  assert(html.includes("연결하고 ChatGPT로 돌아가기"));
+  assert(!html.includes('name="code"'));
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM relay_records").get().n, 0, "GET never grants access");
+  function form(owner, decision = "approve", extra = {}, headers = {}) {
+    const fields = new URLSearchParams(flow);
+    fields.set("decision", decision);
+    for (const [k, v] of Object.entries(extra)) fields.set(k, v);
+    return new Request("https://relay.test/connect/external", {
+      method: "POST",
+      headers: { "oai-authenticated-user-id": owner, Origin: "https://relay.test", ...headers },
+      body: fields,
+    });
+  }
+  assert.equal((await externalBrowser.POST(form("alice", "approve", {}, { Origin: "https://evil.test" }))).status, 403);
+  assert.equal((await externalBrowser.POST(form("", "approve"))).status, 401);
+  assert.equal(
+    (await externalBrowser.POST(form("alice", "approve", { redirect_uri: "https://evil.test" }))).status,
+    400,
+  );
+  assert.equal((await externalBrowser.POST(form("alice", "approve", { challenge: "bad" }))).status, 400);
+  const denied = await externalBrowser.POST(form("alice", "deny"));
+  assert.equal(denied.status, 303);
+  assert.equal(new URL(denied.headers.get("location")).searchParams.get("error"), "access_denied");
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM relay_records").get().n, 0);
+  const approved = await externalBrowser.POST(form("alice"));
+  assert.equal(approved.status, 303);
+  const callback = new URL(approved.headers.get("location"));
+  assert.equal(callback.origin, "https://public-mcp.test");
+  assert.equal(callback.pathname, "/site/callback");
+  assert.equal(callback.searchParams.get("state"), flow.get("state"));
+  const code = callback.searchParams.get("code");
+  assert.match(code, /^link_[a-f0-9]{64}$/);
+  const exchange = (verifier) =>
+    externalExchange.POST(
+      new Request("https://relay.test/api/external-mcp/exchange", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, verifier }),
+      }),
+    );
+  assert.equal((await exchange()).status, 401, "redirect proof requires its verifier");
+  assert.equal((await exchange("w".repeat(43))).status, 401);
+  const linked = await exchange(verifier);
+  assert.equal(linked.status, 200, await linked.clone().text());
+  assert.equal((await exchange(verifier)).status, 401, "proof is single use");
+  const { token } = await linked.json();
+  const links = new ExternalConnections(db, "https://public-mcp.test");
+  assert.equal(
+    (
+      await links.authenticate(
+        new Request("https://relay.test/api/external-mcp", { headers: { Authorization: `Bearer ${token}` } }),
+      )
+    ).owner,
+    "alice",
+  );
+  assert.equal((await links.state("bob")).connectionCount, 0);
+  await links.revoke("alice");
+  const invalid = new URLSearchParams(flow);
+  invalid.append("state", "other");
+  assert.equal((await externalBrowser.GET(new Request(`https://relay.test/connect/external?${invalid}`))).status, 400);
 });

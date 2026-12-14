@@ -26,6 +26,9 @@ import {
 } from "@/lib/pairing-session";
 import { type Copy, type DeliveryCategory, type Locale, copy as copies } from "@/app/i18n/dashboard";
 
+import { DOT_PLUGIN_URL, PLUGIN_ACCESS_GUIDE_URL } from "@/app/i18n/product";
+import ExternalMcp from "./external-mcp";
+
 type Status = {
   deviceCount: number;
   subscribed: boolean;
@@ -650,24 +653,39 @@ export default function Dashboard({ displayName, locale }: { displayName: string
               <Text as="p" color="secondary">
                 {t.dotBody}
               </Text>
-              <ol className="steps">
-                {t.dotSteps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              <AddressField
-                id="mcp-address"
-                label={t.mcpAddress}
-                value={origin ? `${origin}/mcp` : ""}
-                pending={t.addressPending}
-                copyText={t.copy}
-                copyLabel={t.copyLabel(t.mcpAddress)}
-                onCopy={copy}
-              />
-              <TextArea id="dot-prompt" label={t.promptLabel} isReadOnly value={dotPrompt} rows={6} />
-              <HStack>
-                <Button label={t.copyPrompt} onClick={() => void copy(dotPrompt)} />
-              </HStack>
+              <ExternalMcp locale={locale} />
+              <details>
+                <summary>{t.nativeConnection}</summary>
+                <Text as="p" color="secondary">
+                  {t.dotAvailability}
+                </Text>
+                <HStack gap={4} wrap="wrap">
+                  <Link as="a" href={DOT_PLUGIN_URL} target="_blank" rel="noopener noreferrer" hasUnderline>
+                    {t.openPlugin}
+                  </Link>
+                  <Link as="a" href={PLUGIN_ACCESS_GUIDE_URL} target="_blank" rel="noopener noreferrer" hasUnderline>
+                    {t.connectionHelp}
+                  </Link>
+                </HStack>
+                <ol className="steps">
+                  {t.dotSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <AddressField
+                  id="mcp-address"
+                  label={t.mcpAddress}
+                  value={origin ? `${origin}/mcp` : ""}
+                  pending={t.addressPending}
+                  copyText={t.copy}
+                  copyLabel={t.copyLabel(t.mcpAddress)}
+                  onCopy={copy}
+                />
+                <TextArea id="dot-prompt" label={t.promptLabel} isReadOnly value={dotPrompt} rows={6} />
+                <HStack>
+                  <Button label={t.copyPrompt} onClick={() => void copy(dotPrompt)} />
+                </HStack>
+              </details>
             </VStack>
           </Card>
         </Grid>

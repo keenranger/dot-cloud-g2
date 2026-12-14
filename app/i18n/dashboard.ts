@@ -140,9 +140,14 @@ const en = {
     dotTitle: "Step 2: Connect ChatGPT Dot",
     dotBody:
       "This lets your Dot hear your questions and reply on your glasses. You don't need the connection key for this step.",
+    dotAvailability:
+      "Pro and personal ChatGPT accounts cannot currently share this Site-hosted plugin with other users. A public website does not grant plugin access. If the plugin is unavailable or asks for an OAuth client ID, stop here; repeating the setup message will not install it.",
+    openPlugin: "Open ChatGPT plugin",
+    nativeConnection: "Connect using the existing plugin",
+    connectionHelp: "Connection access help",
     dotSteps: [
-      "On a computer, open ChatGPT in a web browser, add the address below as a custom connector, and install it. Skip this if you've already added it.",
-      "Send your Dot the setup message below. After that, you can keep talking to the same Dot in the ChatGPT mobile app.",
+      "Open the plugin below in ChatGPT on the web. Install and connect it only if your account has access. Existing owners can also find it under Personal → Created by you.",
+      "After the plugin tools are available, send your Dot the setup message below. An invitation or a connection key alone does not install the plugin.",
     ],
     mcpAddress: "Connector (MCP) address",
     promptLabel: "Setup message for Dot",
@@ -321,9 +326,14 @@ const ko: Copy = {
 
     dotTitle: "2단계: ChatGPT Dot 연결",
     dotBody: "Dot이 내 질문을 듣고 안경으로 답할 수 있게 합니다. 이 단계에는 연결 키가 필요 없습니다.",
+    dotAvailability:
+      "현재 Pro·개인 ChatGPT 계정의 Sites 플러그인은 다른 사용자에게 공유할 수 없습니다. 공개 사이트 접속과 플러그인 권한은 별개입니다. 플러그인이 없거나 OAuth client ID를 요구하면 여기서 멈춰 주세요. 설정 요청을 반복해서 보내도 설치되지 않습니다.",
+    openPlugin: "ChatGPT 플러그인 열기",
+    nativeConnection: "기존 플러그인으로 연결",
+    connectionHelp: "연결 권한 안내",
     dotSteps: [
-      "컴퓨터의 웹 브라우저에서 ChatGPT를 열고 아래 주소를 사용자 지정 커넥터로 추가해 설치하세요. 이미 추가했다면 건너뛰세요.",
-      "아래 설정 요청을 Dot에 보내세요. 이후 같은 Dot을 ChatGPT 모바일 앱에서도 이어서 쓸 수 있습니다.",
+      "아래 플러그인을 ChatGPT 웹에서 열고, 내 계정에 권한이 있을 때 설치·연결하세요. 기존 소유자는 개인용 → 내가 만든 플러그인에서도 찾을 수 있습니다.",
+      "플러그인 도구를 사용할 수 있게 된 뒤 아래 설정 요청을 Dot에 보내세요. 초대나 연결 키만으로 플러그인이 설치되지는 않습니다.",
     ],
     mcpAddress: "커넥터(MCP) 주소",
     promptLabel: "Dot에 보낼 설정 요청",

@@ -2,7 +2,23 @@
   "name": "dots-lens-public-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-14",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "fetch_redirect_error"],
-  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
-  "observability": { "enabled": false }
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public",
+    "fetch_redirect_error"
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "7229f5feaf1c447ea430c6ad7ef3bf3e"
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "account_id": "0de7c72e3c2a9f338c4bbfbded4f042b",
+  "vars": {
+    "PUBLIC_ORIGIN": "https://dots-lens-public-mcp.kghnkl0103.workers.dev",
+    "LOGIN_PROVIDER": "site"
+  }
 }

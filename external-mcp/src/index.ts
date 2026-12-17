@@ -243,7 +243,7 @@ export default {
         clientIdMetadataDocumentEnabled: true,
         scopesSupported: [ACCESS_SCOPE, "offline_access"],
         requiredScopes: [ACCESS_SCOPE],
-        accessTokenTTL: 3600,
+        accessTokenTTL: 12 * 60 * 60,
         refreshTokenTTL: 30 * 86_400,
         resourceMetadata: {
           resource: `${origin}/mcp`,

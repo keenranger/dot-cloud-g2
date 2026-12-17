@@ -274,6 +274,7 @@ for (const provider of ["google", "site"])
     assert.equal(tokenResponse.status, 200, await tokenResponse.clone().text());
     const token = await tokenResponse.json();
     assert(token.access_token);
+    assert.equal(token.expires_in, 43_200);
     assert(token.refresh_token);
     const mcpHeaders = {
       Authorization: `Bearer ${token.access_token}`,
@@ -304,6 +305,7 @@ for (const provider of ["google", "site"])
       }),
     });
     assert.equal(refresh.status, 200, await refresh.clone().text());
+    assert.equal((await refresh.json()).expires_in, 43_200);
     const stored = JSON.stringify([...bindings.OAUTH_KV.values]);
     assert(!stored.includes(`mcp_${"b".repeat(64)}`), "delegation token is encrypted in OAuth props");
     const insufficient = await proxyMcp(new Request(`${origin}/mcp`, { method: "POST" }), bindings, {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { gatherPolicyStatus } from "../i18n/gather";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { type Locale, formatDay, langTag } from "@/lib/locale";
@@ -33,7 +34,8 @@ export default function PolicyPage({
           {title}
         </Heading>
         <Text as="p" type="supporting" color="secondary" className="policy-meta">
-          {PRODUCT_NAME} ({t.policy.formerly}) · {t.policy.effective} <time dateTime={EFFECTIVE_DATE}>{effective}</time>
+          {gatherPolicyStatus[locale]} {PRODUCT_NAME} ({t.policy.formerly}) · {t.policy.effective}{" "}
+          <time dateTime={EFFECTIVE_DATE}>{effective}</time>
           {locale !== "en" && (
             <>
               {" · "}

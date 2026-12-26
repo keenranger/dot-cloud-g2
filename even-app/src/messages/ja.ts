@@ -2,6 +2,10 @@ import type { Messages } from "./en.ts";
 
 /** Japanese. */
 export const ja: Messages = {
+  gatherLimit: "Gatherの質問は最大2,000文字です。分割して送信してください。",
+  gatherWaiting: "質問を送信しました。選択したエージェントの回答待ちです。",
+  gatherRefused: "エージェントが質問を拒否しました。回答は届きません。",
+  gatherTimeout: "回答待ちがタイムアウトしました。Gather設定で元の回答を再確認してください。",
   languageShown: "アプリを日本語で表示しています。",
 
   idle(state, app) {

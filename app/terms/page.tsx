@@ -1,3 +1,4 @@
+import GatherDisclosure, { GatherLegacyScope } from "../components/gather-disclosure";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Locale } from "@/lib/locale";
@@ -42,7 +43,9 @@ export default async function Terms({ searchParams }: Props) {
   const Body = locale === "en" ? English : translations[locale].default;
   return (
     <PolicyPage locale={locale} page="terms" title={copy[locale].page.terms}>
+      <GatherLegacyScope locale={locale} />
       <Body />
+      <GatherDisclosure locale={locale} />
     </PolicyPage>
   );
 }

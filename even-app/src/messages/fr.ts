@@ -2,6 +2,10 @@ import type { Messages } from "./en.ts";
 
 /** French. */
 export const fr: Messages = {
+  gatherLimit: "Gather accepte au plus 2 000 caractères. Divisez la question avant de l’envoyer.",
+  gatherWaiting: "Question envoyée. En attente de l’agent choisi.",
+  gatherRefused: "L’agent a refusé cette question. Aucune réponse n’arrivera.",
+  gatherTimeout: "Le délai est dépassé. Revérifiez la réponse initiale dans Gather.",
   languageShown: "L'app s'affiche en français.",
 
   idle(state, app) {

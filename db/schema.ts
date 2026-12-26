@@ -18,6 +18,21 @@ export const relayRecords = sqliteTable(
     index("relay_pending_idx")
       .on(table.owner, sql`json_extract(${table.value}, '$.createdAt')`)
       .where(sql`${table.kind} = 'utterance' AND json_extract(${table.value}, '$.status') != 'replied'`),
+    index("relay_gather_pending_idx")
+      .on(table.owner, sql`json_extract(${table.value}, '$.device')`, sql`json_extract(${table.value}, '$.next')`)
+      .where(sql`${table.kind} = 'gather-job' AND json_extract(${table.value}, '$.status') = 'waiting'`),
+    index("relay_gather_latest_idx")
+      .on(table.owner, sql`json_extract(${table.value}, '$.device')`, sql`json_extract(${table.value}, '$.until') DESC`)
+      .where(sql`${table.kind} = 'gather-job'`),
+    index("relay_gather_start_expiry_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.owner} = 'gather-oauth' AND ${table.kind} = 'rate-start'`),
+    index("relay_gather_expiry_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.kind} = 'gather-job'`),
+    index("relay_gather_session_expiry_idx")
+      .on(table.expiresAt)
+      .where(sql`${table.kind} = 'gather' AND ${table.id} = 'session'`),
     // Global expiry sweep over conversation rows and their text-free deletion tombstones.
     index("relay_retention_idx")
       .on(sql`json_extract(${table.value}, '$.createdAt')`)

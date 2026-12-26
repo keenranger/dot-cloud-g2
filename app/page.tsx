@@ -1,3 +1,4 @@
+import { gatherCopy } from "./i18n/gather";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, AudioLines, Glasses, MessageCircle, Mic } from "lucide-react";
@@ -42,7 +43,12 @@ export default async function Home({ searchParams }: Props) {
       </header>
       <main id="main">
         {user ? (
-          <Dashboard displayName={user.displayName} locale={locale} />
+          <>
+            <p>
+              <Link href={"/gather?lang=" + locale}>{gatherCopy[locale][0]}</Link>
+            </p>
+            <Dashboard displayName={user.displayName} locale={locale} />
+          </>
         ) : (
           <>
             <section className="hero" aria-labelledby="hero-title">
@@ -54,9 +60,16 @@ export default async function Home({ searchParams }: Props) {
                 <p>{t.intro}</p>
                 <Button
                   as="a"
+                  href={"/gather?lang=" + locale}
+                  variant="primary"
+                  size="lg"
+                  label={gatherCopy[locale][2]}
+                />
+                <Button
+                  as="a"
                   href={chatGPTSignInPath(localePath(locale))}
                   target="_top"
-                  variant="primary"
+                  variant="secondary"
                   size="lg"
                   label={t.signIn}
                   endContent={<ArrowUpRight size={20} aria-hidden="true" />}

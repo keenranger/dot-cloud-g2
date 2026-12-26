@@ -6,6 +6,8 @@ Ask your ChatGPT Dot a question and read the reply on Even G2. Start with text. 
 
 ## Quick start
 
+This source includes Gather onboarding as the preferred path for new users: sign-in, AI authorization and G2 pairing remain separate steps. Availability depends on the deployed release. Existing ChatGPT setup below remains supported.
+
 You’ll need Even G2 connected to the Even Realities app on your phone, a computer browser for setup, and a ChatGPT account with [Dot access](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) and permission to [add custom MCP servers](https://developers.openai.com/api/docs/guides/custom-mcp-server). Use the same account on both devices.
 
 ### 1. Pair your glasses on your phone

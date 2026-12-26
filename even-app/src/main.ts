@@ -79,6 +79,9 @@ function saveCredentials(value: string): Promise<boolean> {
 }
 let pollTimer: ReturnType<typeof setTimeout> | undefined;
 let pollRunning = false;
+type Submission = { status: string; backend?: string };
+let pollAfterMs = 2500;
+let gatherState: string | undefined;
 let displayQueue = Promise.resolve();
 let displayVersion = 0;
 let parts = [msg().afterConnecting];
@@ -497,6 +500,11 @@ async function request<T>(path: string, method = "GET", body?: BodyInit, type = 
     if (!current(version)) throw new DOMException("Connection changed", "AbortError");
     if (response.status === 401) throw new LocalizedError(() => msg().connectionExpired);
     if (response.status === 410) throw new UtteranceGone(() => msg().questionRejected);
+    if (response.status === 400) {
+      const body = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (body?.error === "Gather accepts at most 2000 characters; split this question before sending")
+        throw new LocalizedError(() => msg().gatherLimit);
+    }
     if (!response.ok) throw new LocalizedError(() => msg().serverFailed(response.status));
     const result = (await response.json()) as T;
     if (!current(version)) throw new DOMException("Connection changed", "AbortError");
@@ -722,10 +730,29 @@ async function poll(): Promise<void> {
   const version = generation;
   pollRunning = true;
   try {
-    const result = await request<{ messages: Reply[]; conversation_revision?: unknown; retention_cutoff?: unknown }>(
-      "/api/device/messages",
-    );
+    const result = await request<{
+      messages: Reply[];
+      conversation_revision?: unknown;
+      retention_cutoff?: unknown;
+      poll_after_ms?: number;
+      gather_status?: string;
+    }>("/api/device/messages");
     if (!current(version) || !active) return;
+    pollAfterMs = result.poll_after_ms === 20000 ? 20000 : 2500;
+    if (
+      !recordingWanted &&
+      !recording &&
+      !captionHolds() &&
+      !busy &&
+      result.gather_status !== gatherState &&
+      (result.gather_status === "refused" || result.gather_status === "timeout")
+    ) {
+      const terminal = result.gather_status === "refused" ? () => msg().gatherRefused : () => msg().gatherTimeout;
+      status(terminal);
+      displayText(terminal);
+      replyNotice = selection;
+      gatherState = result.gather_status;
+    }
     const revision = history.revision;
     // The revision is applied before the messages it was read with; an older snapshot is not shown at all.
     const conversation = history.observe(result.conversation_revision);
@@ -784,7 +811,7 @@ async function poll(): Promise<void> {
     if (current(version) && active) report(e);
   } finally {
     pollRunning = false;
-    if (!exited && active && credentials) pollTimer = setTimeout(() => void poll(), current(version) ? 2500 : 0);
+    if (!exited && active && credentials) pollTimer = setTimeout(() => void poll(), current(version) ? pollAfterMs : 0);
   }
 }
 /**
@@ -1058,17 +1085,29 @@ el("auto-send").onchange = savePreferences;
 async function sendText(text: string, version: number, id: string, since = replies): Promise<void> {
   if (!current(version) || !active) return;
   const erasures = history.erasures;
+  gatherState = undefined;
   status(() => msg().sending);
-  let result: { status: string };
+  let result: Submission;
   try {
-    result = await request<{ status: string }>("/api/device/utterances", "POST", utteranceBody(id, text));
+    result = await request<Submission>("/api/device/utterances", "POST", utteranceBody(id, text));
   } catch (e) {
     // The relay will refuse this ID for good, so a deliberate resend of the same text gets a new one.
     if (e instanceof UtteranceGone && draft?.id === id) draft = undefined;
     throw e;
   }
   if (!current(version) || !active) return;
-  const message = result.status === "accepted" ? () => msg().delivered : () => msg().savedNotDelivered;
+  const message =
+    result.status === "refused"
+      ? () => msg().gatherRefused
+      : result.status === "timeout"
+        ? () => msg().gatherTimeout
+        : result.status === "unknown" || result.status === "sending"
+          ? () => msg().sendUnconfirmed
+          : result.status === "accepted"
+            ? result.backend === "gather"
+              ? () => msg().gatherWaiting
+              : () => msg().delivered
+            : () => msg().savedNotDelivered;
   if (history.erasures !== erasures) {
     // Accepted around a deletion: it may have been deleted with the conversation, so no waiting state is claimed.
     const gone = () => msg().savedThenDeleted;

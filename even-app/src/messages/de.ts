@@ -2,6 +2,10 @@ import type { Messages } from "./en.ts";
 
 /** German. */
 export const de: Messages = {
+  gatherLimit: "Gather erlaubt höchstens 2.000 Zeichen. Teile die Frage vor dem Senden.",
+  gatherWaiting: "Frage gesendet. Warte auf den gewählten Agenten.",
+  gatherRefused: "Der Agent hat diese Frage abgelehnt. Es kommt keine Antwort.",
+  gatherTimeout: "Zeitlimit erreicht. Prüfe die ursprüngliche Antwort im Gather-Setup erneut.",
   languageShown: "Die App wird auf Deutsch angezeigt.",
 
   idle(state, app) {

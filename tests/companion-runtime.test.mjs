@@ -1,4 +1,5 @@
 import test from "node:test";
+import "./helpers/ts-resolve.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "../even-app/node_modules/typescript/lib/typescript.js";
@@ -3066,5 +3067,223 @@ test("the G2 startup header is fitted to one line like every later header", asyn
     } finally {
       h.restore();
     }
+  }
+});
+
+test("two Gather accounts send typed questions through D1 and the real companion to isolated G2 displays", async () => {
+  const { Gather } = await import("../lib/gather.ts");
+  const { D1Store } = await import("../lib/relay/store.ts");
+  const { importPairingSecret } = await import("../lib/relay/core.ts");
+  const { database } = await import("./helpers/d1.mjs");
+  const { TestRelay, testPairingSecret } = await import("./helpers/relay.mjs");
+  const db = database(), store = new D1Store(db), backend = new TestRelay(store);
+  const gather = new Gather(store, importPairingSecret(testPairingSecret), async (_url, init) => {
+    const rpc = JSON.parse(init.body), account = init.headers.Authorization.slice(7);
+    const result = rpc.params.name === "agents.list"
+      ? { agents: [{ agentId: account + "-agent", name: "Authorized AI" }] }
+      : { status: "answered", questionId: account + "-question", answer: account + ": 5 · 안녕하세요" };
+    return Response.json({ result: { content: [{ type: "text", text: JSON.stringify(result) }] } });
+  });
+  try {
+    for (const account of ["gather:a", "gather:b"]) {
+      await gather.connect(account, { access_token: account, refresh_token: "synthetic", expires_in: 3600 }, "lens");
+      await gather.select(account, account + "-agent");
+      const paired = await backend.pair((await backend.pairing(account)).code);
+      const h = await boot({ storage: { "dot-cloud-device-v1": JSON.stringify({ origin: "https://fixture.example", token: paired.token }), [PREFS]: "" }, fetch: async (url, init) => {
+        const device = await backend.authenticate(init.headers.Authorization.slice(7));
+        if (url.endsWith("/utterances")) return Response.json(await gather.submit(device, JSON.parse(init.body), backend));
+        return Response.json({ ...await backend.poll(device), poll_after_ms: 20000 });
+      } });
+      try {
+        h.get("text").value = "2 + 3?";
+        h.get("send").click();
+        // Real WebCrypto completes on Node's event loop, unlike the fake UI timer boundary.
+        for (let i = 0; i < 30; i++) { await new Promise(setImmediate); await h.flush(); }
+        await h.fire(20000);
+        for (let i = 0; i < 30; i++) { await new Promise(setImmediate); await h.flush(); }
+        assert.equal(bodies(h).at(-1), account + ": 5 · 안녕하세요");
+        assert.ok(h.timer(20000), "Gather uses the slower poll cadence");
+      } finally { await h.event(EVENT.LEAVE); h.restore(); }
+    }
+  } finally { db.sqlite.close(); }
+});
+
+test("Gather overlength response keeps the draft and explains the limit in Korean", async () => {
+ const h=await boot({language:"ko",storage:ready,fetch:async(_url,init)=>init?.method==="POST"?Response.json({error:"Gather accepts at most 2000 characters; split this question before sending"},{status:400}):Response.json({messages:[],conversation_revision:1,poll_after_ms:20000})});
+ try {h.get("text").value="가".repeat(2001);h.get("send").click();await h.flush();assert.equal(h.get("text").value.length,2001);assert.match(h.get("status").textContent,/2,000/);assert.match(h.get("status").textContent,/나누어서/);} finally {await h.event(EVENT.LEAVE);h.restore();}
+});
+
+test("Gather refusals are terminal once per question and do not repeat on every poll", async () => {
+ let state="refused";
+ const h=await boot({storage:ready,fetch:async(_url,init)=>init?.method==="POST"?Response.json({status:"accepted",backend:"gather"}):Response.json({messages:[],conversation_revision:1,poll_after_ms:20000,gather_status:state})});
+ try{
+  await h.flush();assert.match(bodies(h).at(-1),/refused/);const first=h.writes.length;
+  await h.fire(20000);assert.equal(h.writes.length,first,"unchanged refusal is quiet");
+  state="waiting";h.get("text").value="another question";h.get("send").click();await h.flush();
+  assert.match(bodies(h).at(-1),/selected agent/);
+  state="refused";await h.fire(20000);assert.match(bodies(h).at(-1),/refused/);
+ }finally{await h.event(EVENT.LEAVE);h.restore();}
+});
+
+test("Gather timeout leaves running Hey dots captions in place and waits until speech ends", async () => {
+  const st = { messages: [], state: "waiting" };
+  const h = await boot({
+    storage: ready,
+    fetch: async () =>
+      Response.json({ messages: st.messages, conversation_revision: 1, poll_after_ms: 20000, gather_status: st.state }),
+  });
+  try {
+    await h.frame();
+    const detector = h.detectors.at(-1);
+    detector.event({ type: "wake" });
+    await h.flush();
+    detector.event({ type: "audio", pcm: new Uint8Array(640) });
+    await h.flush();
+    partial(h.sockets.at(-1), ["my running question"]);
+    await h.flush();
+    const before = bodies(h).at(-1);
+    st.state = "timeout";
+    await h.fire(20000);
+    assert.equal(bodies(h).at(-1), before);
+    partial(h.sockets.at(-1), ["my running question continues"]);
+    await h.flush();
+    assert.match(bodies(h).at(-1), /continues/);
+    h.get("wake-enabled").checked = false;
+    h.get("wake-enabled").onchange();
+    await h.flush();
+    await h.fire(20000);
+    assert.match(bodies(h).at(-1), /timed out/);
+  } finally {
+    await h.event(EVENT.LEAVE);
+    h.restore();
+  }
+});
+
+test("recovered answer removes timeout notice while an older reply is selected", async () => {
+  const st = {
+    messages: [
+      { message_id: "a", text: "first", createdAt: "2026-10-24T00:00:00Z" },
+      { message_id: "b", text: "second", createdAt: "2026-10-24T00:00:01Z" },
+    ],
+    state: "waiting",
+  };
+  const h = await boot({
+    storage: ready,
+    fetch: async (_u, i) =>
+      i?.method === "POST"
+        ? Response.json({ status: "accepted", backend: "gather" })
+        : Response.json({
+            messages: st.messages,
+            conversation_revision: 1,
+            poll_after_ms: 20000,
+            gather_status: st.state,
+          }),
+  });
+  try {
+    await h.flush();
+    h.get("prev-message").click();
+    await h.flush();
+    h.get("text").value = "q";
+    h.get("send").click();
+    await h.flush();
+    st.state = "timeout";
+    await h.fire(20000);
+    assert.match(bodies(h).at(-1), /timed out/);
+    st.state = "answered";
+    st.messages.push({ message_id: "c", text: "recovered", createdAt: "2026-10-24T00:01:00Z" });
+    await h.fire(20000);
+    assert.equal(bodies(h).at(-1), "first");
+    assert.doesNotMatch(h.get("status").textContent, /timed out/);
+  } finally {
+    await h.event(EVENT.LEAVE);
+    h.restore();
+  }
+});
+
+test("leaving during Gather discovery and resending twice keeps one ID and one dispatch", async () => {
+  const { Gather } = await import("../lib/gather.ts"),
+    { D1Store } = await import("../lib/relay/store.ts"),
+    { importPairingSecret } = await import("../lib/relay/core.ts"),
+    { database } = await import("./helpers/d1.mjs"),
+    { TestRelay, testPairingSecret } = await import("./helpers/relay.mjs");
+  const db = database(),
+    store = new D1Store(db),
+    relay = new TestRelay(store);
+  let hold,
+    slow = false,
+    asks = 0;
+  const gate = new Promise((r) => (hold = r));
+  const rp = (v) => Response.json({ result: { content: [{ type: "text", text: JSON.stringify(v) }] } });
+  const g = new Gather(store, importPairingSecret(testPairingSecret), async (_u, i) => {
+    const p = JSON.parse(i.body).params;
+    if (p.name === "agents.list") {
+      if (slow) await gate;
+      return rp({ agents: [{ agentId: "a", name: "A" }] });
+    }
+    asks++;
+    return rp({ status: "waiting_for_answer", questionId: "q" + asks });
+  });
+  await g.connect("gather:a", { access_token: "a", refresh_token: "r", expires_in: 3600 }, "c");
+  await g.select("gather:a", "a");
+  const paired = await relay.pair((await relay.pairing("gather:a")).code);
+  slow = true;
+  const ids = [],
+    bg = [];
+  const h = await boot({
+    language: "en",
+    storage: {
+      "dot-cloud-device-v1": JSON.stringify({ origin: "https://fixture.example", token: paired.token }),
+      [PREFS]: "",
+    },
+    fetch: async (url, init) => {
+      const d = await relay.authenticate(paired.token);
+      if (init?.method === "POST") {
+        const b = JSON.parse(init.body);
+        ids.push(b.id);
+        const w = g.submit(d, b, relay).then(
+          (r) => Response.json(r),
+          (e) => Response.json({ error: e.message }, { status: e.status ?? 500 }),
+        );
+        bg.push(w);
+        return Promise.race([
+          w,
+          new Promise((_, j) => init.signal?.addEventListener("abort", () => j(new DOMException("x", "AbortError")))),
+        ]);
+      }
+      return Response.json({ ...(await relay.poll(d)), poll_after_ms: 20000, gather_status: await g.status(d) });
+    },
+  });
+  const settle = async () => {
+    for (let i = 0; i < 30; i++) {
+      await new Promise(setImmediate);
+      await h.flush();
+    }
+  };
+  try {
+    h.get("text").value = "my question";
+    h.get("send").click();
+    await settle();
+    await h.event(EVENT.LEAVE);
+    await settle();
+    await h.event(EVENT.ENTER);
+    await settle();
+    h.get("send").click();
+    await settle();
+    assert.doesNotMatch(h.get("status").textContent, /deleted or expired/);
+    assert.match(h.get("status").textContent, /confirm/);
+    assert.equal(h.get("text").value, "");
+    h.get("send").click();
+    await settle();
+    hold();
+    await Promise.all(bg);
+    await settle();
+    assert.equal(ids.length, 2, "the third click has no draft to resend");
+    assert.equal(new Set(ids).size, 1, "in-flight retries retain the original ID");
+    assert.equal(asks, 1, "only the original request dispatches");
+  } finally {
+    hold();
+    await Promise.all(bg);
+    h.restore();
+    db.sqlite.close();
   }
 });

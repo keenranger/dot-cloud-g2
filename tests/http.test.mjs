@@ -8,7 +8,11 @@ import { testPairingSecret } from "./helpers/relay.mjs";
 
 // Test-only module resolution: route code and its D1 store run unchanged, with
 // Cloudflare's environment injected locally. No HTTP or provider calls escape.
-globalThis.__relayTestEnv = { PAIRING_KEY_ENCRYPTION_KEY: testPairingSecret };
+globalThis.__relayTestEnv = {
+  PAIRING_KEY_ENCRYPTION_KEY: testPairingSecret,
+  LENS_DEPLOYMENT_ORIGIN: "https://lens-test.example",
+  GATHER_PROVIDER_ORIGIN: "https://gather-test.example",
+};
 globalThis.__relayBackground = [];
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -886,4 +890,363 @@ test("browser linking uses native login, explicit same-origin consent and a fixe
   const invalid = new URLSearchParams(flow);
   invalid.append("state", "other");
   assert.equal((await externalBrowser.GET(new Request(`https://relay.test/connect/external?${invalid}`))).status, 400);
+});
+
+test("Gather HTTP OAuth isolates TEST, binds host cookies, refuses reauth, pairs and erases synthetic accounts", async () => {
+  const route = await import("../app/api/gather/[action]/route.ts");
+  const db = database();
+  globalThis.__relayTestEnv.DB = db;
+  const originalFetch = globalThis.fetch,
+    origin = "https://lens-test.example";
+  let auth, expectedChallenge;
+  globalThis.fetch = async (url, init) => {
+    assert.ok(String(url).startsWith("https://gather-test.example/"), "TEST must never contact LIVE Gather");
+    if (String(url).endsWith("/token")) {
+      const challenge = Buffer.from(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(init.body.get("code_verifier"))),
+      ).toString("base64url");
+      assert.equal(challenge, expectedChallenge);
+      assert.equal(init.body.get("redirect_uri"), origin + "/api/gather/callback");
+      return Response.json({ access_token: "synthetic-a", refresh_token: "synthetic-r", expires_in: 3600 });
+    }
+    if (String(url).endsWith("revocation")) return new Response();
+    const { params } = JSON.parse(init.body);
+    return Response.json({
+      result: {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              params.name === "agents.list"
+                ? { agents: [{ agentId: "synthetic-dot", name: "Test Dot" }] }
+                : { status: "answered", questionId: "q1", answer: "5" },
+            ),
+          },
+        ],
+      },
+    });
+  };
+  const request = (action, method = "GET", body, cookie = "") =>
+    new Request(origin + "/api/gather/" + action, {
+      method,
+      headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json", "cf-connecting-ip": "192.0.2.1" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  const call = (action, method = "GET", body, cookie = "") =>
+    route[method](request(action, method, body, cookie), { params: Promise.resolve({ action }) });
+  try {
+    let response = await call("client");
+    assert.equal((await response.json()).client_id, origin + "/api/gather/client");
+    response = await call("start", "POST", {});
+    assert.equal(response.status, 303);
+    const flow = response.headers.get("set-cookie");
+    assert.match(flow, /^__Host-/);
+    assert.match(flow, /Path=\//);
+    assert.ok(!flow.includes("Domain="));
+    auth = new URL(response.headers.get("location"));
+    expectedChallenge = auth.searchParams.get("code_challenge");
+    const state = auth.searchParams.get("state"),
+      flowCookie = flow.split(";")[0];
+    const callbackRequest = new Request(origin + "/api/gather/callback?code=synthetic&state=" + state, {
+      headers: { Cookie: flowCookie },
+    });
+    response = await route.GET(callbackRequest, { params: Promise.resolve({ action: "callback" }) });
+    assert.equal(response.status, 303);
+    const session = response.headers.get("set-cookie").split(";")[0];
+    assert.ok(session.startsWith("__Host-lens_gather_session="));
+    assert.equal((await call("start", "POST", {}, session)).status, 409, "disconnect must precede switching accounts");
+    response = await call("select", "POST", { agentId: "synthetic-dot" }, session);
+    assert.equal(response.status, 200);
+    const code = (await (await call("pairing", "POST", {}, session)).json()).code;
+    const paired = await pair.POST(
+      new Request(origin + "/api/device/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      }),
+    );
+    const token = (await paired.json()).token;
+    response = await utterances.POST(
+      deviceRequest(token, "/api/device/utterances", { id: randomUUID(), text: "2+3?" }),
+    );
+    assert.equal(response.status, 200);
+    await Promise.all(globalThis.__relayBackground.splice(0));
+    response = await call("erase", "POST", {}, session);
+    assert.equal(response.status, 200);
+    assert.equal(
+      db.sqlite
+        .prepare("SELECT count(*) AS n FROM relay_records WHERE kind IN ('utterance','message','gather-job')")
+        .get().n,
+      0,
+    );
+    const retainedId = randomUUID();
+    await utterances.POST(
+      deviceRequest(token, "/api/device/utterances", { id: retainedId, text: "retain across disconnect" }),
+    );
+    globalThis.__relayTestEnv.PAIRING_KEY_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString("base64");
+    assert.equal((await call("start", "POST", {}, session)).status, 409);
+    assert.equal(
+      (await call("disconnect", "POST", {}, session)).status,
+      409,
+      "retention and confirmation are required",
+    );
+    response = await call("disconnect", "POST", { retention: "keep", confirm: "disconnect" }, session);
+    assert.equal(response.status, 303);
+    assert.match(response.headers.get("location"), /disconnected=unavailable/);
+    assert.equal(
+      db.sqlite.prepare("SELECT count(*) AS n FROM relay_records WHERE kind='utterance' AND id = ?").get(retainedId).n,
+      1,
+      "keep does not erase conversation",
+    );
+    // A valid replacement key can now complete a fresh synthetic authorization on the real routes.
+    const restart = await call("start", "POST", {}),
+      resumedAuth = new URL(restart.headers.get("location"));
+    expectedChallenge = resumedAuth.searchParams.get("code_challenge");
+    const resumed = await route.GET(
+      new Request(origin + "/api/gather/callback?code=synthetic&state=" + resumedAuth.searchParams.get("state"), {
+        headers: { Cookie: restart.headers.get("set-cookie").split(";")[0] },
+      }),
+      { params: Promise.resolve({ action: "callback" }) },
+    );
+    assert.equal(resumed.status, 303);
+    const secondSession = resumed.headers.get("set-cookie").split(";")[0];
+    assert.equal((await call("session", "GET", undefined, secondSession)).status, 200);
+    await call("select", "POST", { agentId: "synthetic-dot" }, secondSession);
+    const secondCode = (await (await call("pairing", "POST", {}, secondSession)).json()).code;
+    const secondPair = await pair.POST(
+      new Request(origin + "/api/device/pair", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: secondCode }),
+      }),
+    );
+    const secondToken = (await secondPair.json()).token,
+      erasedId = randomUUID();
+    await utterances.POST(
+      deviceRequest(secondToken, "/api/device/utterances", { id: erasedId, text: "erase before disconnect" }),
+    );
+    assert.equal(
+      (await call("disconnect", "POST", { retention: "erase", confirm: "disconnect" }, secondSession)).status,
+      303,
+    );
+    assert.equal(
+      db.sqlite.prepare("SELECT count(*) AS n FROM relay_records WHERE kind='utterance' AND id = ?").get(erasedId).n,
+      0,
+    );
+    assert.equal(
+      db.sqlite.prepare("SELECT count(*) AS n FROM relay_records WHERE kind='utterance' AND id = ?").get(retainedId).n,
+      1,
+      "another tenant's retained text stays intact",
+    );
+    assert.equal((await messages.GET(deviceRequest(token, "/api/device/messages"))).status, 401);
+    // Consumed flow cannot be used again.
+    response = await route.GET(callbackRequest, { params: Promise.resolve({ action: "callback" }) });
+    assert.match(response.headers.get("location"), /error=/);
+  } finally {
+    globalThis.__relayTestEnv.PAIRING_KEY_ENCRYPTION_KEY = testPairingSecret;
+    globalThis.fetch = originalFetch;
+    db.sqlite.close();
+  }
+});
+
+test("erase-disconnect rejects concurrent new and admitted ingress, rolls back failures, and is retryable", async () => {
+  const route = await import("../app/api/gather/[action]/route.ts"),
+    { Gather, sessionOwner } = await import("../lib/gather.ts"),
+    { D1Store } = await import("../lib/relay/store.ts"),
+    { TestRelay } = await import("./helpers/relay.mjs"),
+    { importPairingSecret } = await import("../lib/relay/core.ts");
+  const db = database(),
+    store = new D1Store(db),
+    relay = new TestRelay(store),
+    cookie = "e".repeat(64),
+    owner = await sessionOwner(cookie),
+    origin = "https://lens-test.example",
+    fetchBefore = globalThis.fetch;
+  globalThis.__relayTestEnv.DB = db;
+  const g = new Gather(
+    store,
+    importPairingSecret(testPairingSecret),
+    async () =>
+      Response.json({
+        result: { content: [{ type: "text", text: JSON.stringify({ agents: [{ agentId: "a", name: "A" }] }) }] },
+      }),
+    Date.now,
+    "https://gather-test.example",
+  );
+  const close = () =>
+    route.POST(
+      new Request(origin + "/api/gather/disconnect", {
+        method: "POST",
+        headers: { Origin: origin, Cookie: "__Host-lens_gather_session=" + cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ retention: "erase", confirm: "disconnect" }),
+      }),
+      { params: Promise.resolve({ action: "disconnect" }) },
+    );
+  const seed = async () => {
+    await g.connect(
+      owner,
+      { access_token: "synthetic", refresh_token: "synthetic-r", expires_in: 3600 },
+      origin + "/api/gather/client",
+    );
+    await g.select(owner, "a");
+    return (await relay.pair((await relay.pairing(owner)).code)).token;
+  };
+  globalThis.fetch = async (url, init) => {
+    if (String(url).endsWith("/mcp")) {
+      const name = JSON.parse(init.body).params.name;
+      return Response.json({
+        result: {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                name === "agents.list"
+                  ? { agents: [{ agentId: "a", name: "A" }] }
+                  : { status: "answered", questionId: "synthetic", answer: "synthetic answer" },
+              ),
+            },
+          ],
+        },
+      });
+    }
+    return new Response();
+  };
+  try {
+    let token = await seed();
+    const originalBatch = db.batch.bind(db);
+    let injected = false,
+      lateStatus;
+    db.batch = async (statements) => {
+      const result = await originalBatch(statements);
+      if (!injected) {
+        injected = true;
+        lateStatus = (
+          await utterances.POST(
+            deviceRequest(token, "/api/device/utterances", { id: randomUUID(), text: "gap plaintext" }),
+          )
+        ).status;
+      }
+      return result;
+    };
+    assert.equal((await close()).status, 303);
+    db.batch = originalBatch;
+    assert.ok(lateStatus >= 400);
+    assert.equal(
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM relay_records WHERE value LIKE '%gap plaintext%'").get().n,
+      0,
+    );
+    token = await seed();
+    let release, reached;
+    const gate = new Promise((r) => (release = r)),
+      at = new Promise((r) => (reached = r)),
+      prepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      const statement = prepare(sql);
+      return {
+        ...statement,
+        bind(...args) {
+          const bound = statement.bind(...args);
+          if (sql.startsWith("INSERT OR IGNORE INTO relay_records") && sql.includes("WHERE NOT EXISTS"))
+            return {
+              ...bound,
+              async run() {
+                reached();
+                await gate;
+                return bound.run();
+              },
+            };
+          return bound;
+        },
+      };
+    };
+    const pending = utterances.POST(
+      deviceRequest(token, "/api/device/utterances", { id: randomUUID(), text: "admitted plaintext" }),
+    );
+    await at;
+    assert.equal((await close()).status, 303);
+    release();
+    await pending;
+    db.prepare = prepare;
+    assert.equal(
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM relay_records WHERE value LIKE '%admitted plaintext%'").get().n,
+      0,
+    );
+    token = await seed();
+    await relay.submit(await relay.authenticate(token), { id: randomUUID(), text: "retryable erasure" });
+    db.sqlite.exec(
+      "CREATE TRIGGER reject_erase BEFORE DELETE ON relay_records WHEN OLD.kind='utterance' BEGIN SELECT RAISE(ABORT,'synthetic erasure failure'); END;",
+    );
+    assert.equal((await close()).status, 500);
+    assert.ok(await store.get(owner, "gather", "session"));
+    assert.ok(await relay.authenticate(token));
+    db.sqlite.exec("DROP TRIGGER reject_erase");
+    assert.equal((await close()).status, 303);
+    await assert.rejects(relay.authenticate(token));
+    assert.equal(
+      db.sqlite.prepare("SELECT COUNT(*) AS n FROM relay_records WHERE value LIKE '%retryable erasure%'").get().n,
+      0,
+    );
+  } finally {
+    globalThis.fetch = fetchBefore;
+    db.sqlite.close();
+  }
+});
+
+test("first active device poll returns terminal expiry for overdue jobs without waiting for background work", async () => {
+  const { Gather } = await import("../lib/gather.ts"),
+    { D1Store } = await import("../lib/relay/store.ts"),
+    { TestRelay } = await import("./helpers/relay.mjs"),
+    { importPairingSecret } = await import("../lib/relay/core.ts");
+  const db = database(),
+    store = new D1Store(db),
+    relay = new TestRelay(store),
+    g = new Gather(store, importPairingSecret(testPairingSecret), fetch, Date.now, "https://gather-test.example");
+  globalThis.__relayTestEnv.DB = db;
+  try {
+    await g.connect(
+      "gather:expired",
+      { access_token: "synthetic", refresh_token: "synthetic", expires_in: 3600 },
+      "lens",
+    );
+    const paired = await relay.pair((await relay.pairing("gather:expired")).code),
+      d = await relay.authenticate(paired.token);
+    for (let i = 0; i < 103; i++)
+      await store.insert({
+        owner: d.owner,
+        kind: "gather-job",
+        id: randomUUID(),
+        value: JSON.stringify({ device: d.id, status: "waiting", until: Date.now() - 1000 + i, next: 0 }),
+        expires_at: Date.now() + 86400000,
+      });
+    const response = await messages.GET(deviceRequest(paired.token, "/api/device/messages"));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).gather_status, "timeout");
+    assert.equal(
+      (await store.list(d.owner, "gather-job")).filter((row) => JSON.parse(row.value).status === "timeout").length,
+      100,
+      "expiry work is bounded per response",
+    );
+    await Promise.all(globalThis.__relayBackground.splice(0));
+  } finally {
+    db.sqlite.close();
+  }
+});
+
+test("Gather configuration metadata and UI link use only the trusted deployment and fail closed otherwise", async () => {
+  const route = await import("../app/api/gather/[action]/route.ts");
+  const trusted = { ...globalThis.__relayTestEnv };
+  const get = (host, action = "configuration") =>
+    route.GET(new Request(host + "/api/gather/" + action), { params: Promise.resolve({ action }) });
+  try {
+    const response = await get("https://lens-test.example");
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).app, "https://gather-test.example/app");
+    assert.equal((await get("https://other.example")).status, 503);
+    delete globalThis.__relayTestEnv.LENS_DEPLOYMENT_ORIGIN;
+    delete globalThis.__relayTestEnv.GATHER_PROVIDER_ORIGIN;
+    assert.equal((await get("https://lens-test.example", "client")).status, 503);
+    assert.equal((await get("https://hey-dots-g2.keenranger.chatgpt.site", "client")).status, 200);
+  } finally {
+    globalThis.__relayTestEnv = trusted;
+  }
 });

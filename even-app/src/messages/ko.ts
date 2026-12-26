@@ -8,6 +8,10 @@ import type { Messages } from "./en.ts";
 
 /** Korean; the G2 and helper-module texts are the modules' own, which are written in Korean. */
 export const ko: Messages = {
+  gatherLimit: "Gather 질문은 최대 2,000자입니다. 나누어서 보내세요.",
+  gatherWaiting: "질문을 보냈습니다. 선택한 에이전트의 답변을 기다립니다.",
+  gatherRefused: "에이전트가 질문을 거절했습니다. 답변이 오지 않습니다.",
+  gatherTimeout: "답변 대기 시간이 지났습니다. Gather 설정에서 기존 답변을 다시 확인하세요.",
   languageShown: "앱을 한국어로 표시합니다.",
 
   idle: (state) => idleBody(state),

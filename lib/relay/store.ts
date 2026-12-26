@@ -22,7 +22,45 @@ export class D1Store implements Store {
       )
       .bind(owner, deviceId ?? "", cutoff);
   }
+  async expireGatherJobs(owner: string, deviceId: string, now: number) {
+    await this.db
+      .prepare(
+        "UPDATE relay_records SET value = json_set(value, '$.status', 'timeout') WHERE rowid IN (SELECT rowid FROM relay_records WHERE owner = ? AND kind = 'gather-job' AND json_extract(value, '$.device') = ? AND json_extract(value, '$.status') = 'waiting' AND json_extract(value, '$.until') <= ? ORDER BY json_extract(value, '$.until') DESC LIMIT 100)",
+      )
+      .bind(owner, deviceId, now)
+      .run();
+  }
+  async pendingGatherJobs(owner: string, deviceId: string, now: number) {
+    return (
+      await this.db
+        .prepare(
+          "SELECT * FROM relay_records WHERE owner = ? AND kind = 'gather-job' AND json_extract(value, '$.device') = ? AND json_extract(value, '$.status') = 'waiting' AND json_extract(value, '$.next') <= ? AND expires_at > ? AND json_extract(value, '$.until') > ? ORDER BY json_extract(value, '$.next') LIMIT 1",
+        )
+        .bind(owner, deviceId, now, now, now)
+        .all<RecordValue>()
+    ).results;
+  }
+  latestGatherJob(owner: string, deviceId: string) {
+    return this.db
+      .prepare(
+        "SELECT * FROM relay_records WHERE owner = ? AND kind = 'gather-job' AND json_extract(value, '$.device') = ? ORDER BY json_extract(value, '$.until') DESC LIMIT 1",
+      )
+      .bind(owner, deviceId)
+      .first<RecordValue>();
+  }
+  async eraseGatherJobs(owner: string) {
+    await this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'gather-job'").bind(owner).run();
+  }
   async list(owner: string, kind: string, deviceId?: string, cutoff = "") {
+    if (kind === "gather-job")
+      return (
+        await this.db
+          .prepare(
+            "SELECT * FROM relay_records WHERE owner = ? AND kind = 'gather-job' ORDER BY json_extract(value, '$.until') DESC LIMIT 1000",
+          )
+          .bind(owner)
+          .all<RecordValue>()
+      ).results;
     if (kind === "message") return (await this.messages(owner, deviceId, cutoff).all<RecordValue>()).results;
     if (kind === "utterance")
       return (
@@ -99,9 +137,9 @@ export class D1Store implements Store {
       (
         await this.db
           .prepare(
-            "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM relay_records WHERE owner = ? AND kind = 'erased-' || ? AND id = ?)",
+            "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM relay_records WHERE owner = ? AND kind = 'erased-' || ? AND id = ?) AND (? NOT LIKE 'gather:%' OR EXISTS (SELECT 1 FROM relay_records AS authorization WHERE authorization.owner = ? AND authorization.kind = 'gather' AND authorization.id = 'session' AND authorization.expires_at > CAST((julianday(json_extract(?, '$.createdAt')) - 2440587.5) * 86400000 AS INTEGER)))",
           )
-          .bind(r.owner, r.kind, r.id, r.value, r.expires_at, r.owner, r.kind, r.id)
+          .bind(r.owner, r.kind, r.id, r.value, r.expires_at, r.owner, r.kind, r.id, r.owner, r.owner, r.value)
           .run()
       ).meta.changes === 1
     );
@@ -130,13 +168,27 @@ export class D1Store implements Store {
     // D1 batch is transactional: the state transition and visible device message commit together.
     const results = await this.db.batch([
       this.db
-        .prepare("UPDATE relay_records SET value = ? WHERE owner = ? AND kind = 'utterance' AND id = ? AND value = ?")
-        .bind(r.value, r.owner, r.id, previous),
+        .prepare(
+          "UPDATE relay_records SET value = ? WHERE owner = ? AND kind = 'utterance' AND id = ? AND value = ? AND (? NOT LIKE 'gather:%' OR EXISTS (SELECT 1 FROM relay_records AS authorization WHERE authorization.owner = ? AND authorization.kind = 'gather' AND authorization.id = 'session' AND authorization.expires_at > CAST((julianday(json_extract(?, '$.createdAt')) - 2440587.5) * 86400000 AS INTEGER)))",
+        )
+        .bind(r.value, r.owner, r.id, previous, r.owner, r.owner, message.value),
       this.db
         .prepare(
-          "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM relay_records WHERE owner = ? AND kind = 'utterance' AND id = ? AND value = ?)",
+          "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM relay_records WHERE owner = ? AND kind = 'utterance' AND id = ? AND value = ?) AND (? NOT LIKE 'gather:%' OR EXISTS (SELECT 1 FROM relay_records AS authorization WHERE authorization.owner = ? AND authorization.kind = 'gather' AND authorization.id = 'session' AND authorization.expires_at > CAST((julianday(json_extract(?, '$.createdAt')) - 2440587.5) * 86400000 AS INTEGER)))",
         )
-        .bind(message.owner, message.kind, message.id, message.value, message.expires_at, r.owner, r.id, r.value),
+        .bind(
+          message.owner,
+          message.kind,
+          message.id,
+          message.value,
+          message.expires_at,
+          r.owner,
+          r.id,
+          r.value,
+          r.owner,
+          r.owner,
+          message.value,
+        ),
     ]);
     return results[0].meta.changes === 1;
   }
@@ -241,12 +293,11 @@ export class D1Store implements Store {
         this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'pairing'").bind(owner),
       ]);
   }
-  async eraseConversations(owner: string, at: string) {
-    // One transaction: text-free tombstones, deletion, and the revision companions use to drop cached history.
-    const results = await this.db.batch([
+  private eraseStatements(owner: string, at: string) {
+    return [
       this.db
         .prepare(
-          "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT owner, 'erased-' || kind, id, ?, NULL FROM relay_records WHERE owner = ? AND kind IN ('utterance','message')",
+          "INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT owner, CASE WHEN kind = 'gather-job' THEN 'erased-utterance' ELSE 'erased-' || kind END, id, ?, NULL FROM relay_records WHERE owner = ? AND kind IN ('utterance','message','gather-job')",
         )
         .bind(JSON.stringify({ createdAt: at }), owner),
       this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'utterance'").bind(owner),
@@ -262,7 +313,21 @@ export class D1Store implements Store {
           "SELECT json_extract(value, '$.revision') AS revision FROM relay_records WHERE owner = ? AND kind = 'conversation-epoch' AND id = 'g2'",
         )
         .bind(owner),
+      this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'gather-job'").bind(owner),
+    ];
+  }
+  async disconnectGather(owner: string, erasedAt?: string) {
+    // Revocation and optional erasure commit together; an abort leaves the local capability retryable.
+    await this.db.batch([
+      this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'gather' AND id = 'session'").bind(owner),
+      this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind IN ('device','pairing')").bind(owner),
+      ...(erasedAt
+        ? this.eraseStatements(owner, erasedAt)
+        : [this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'gather-job'").bind(owner)]),
     ]);
+  }
+  async eraseConversations(owner: string, at: string) {
+    const results = await this.db.batch(this.eraseStatements(owner, at));
     return {
       utterances: results[1].meta.changes,
       messages: results[2].meta.changes,
@@ -296,7 +361,11 @@ export class D1Store implements Store {
           `INSERT OR IGNORE INTO relay_records (owner,kind,id,value,expires_at) SELECT owner, 'erased-' || kind, id, ?, NULL FROM relay_records WHERE rowid IN (${expired}) AND kind IN ('utterance','message')`,
         )
         .bind(JSON.stringify({ createdAt: at }), cutoff, limit),
-      this.db.prepare(`DELETE FROM relay_records WHERE rowid IN (${expired})`).bind(cutoff, limit),
+      this.db
+        .prepare(
+          `DELETE FROM relay_records WHERE rowid IN (${expired}) OR rowid IN (SELECT rowid FROM relay_records WHERE kind = 'gather-job' AND expires_at <= ? LIMIT ?) OR rowid IN (SELECT rowid FROM relay_records WHERE kind = 'gather' AND id = 'session' AND expires_at <= ? LIMIT ?) OR rowid IN (SELECT rowid FROM relay_records WHERE owner = 'gather-oauth' AND kind = 'rate-start' AND expires_at <= ? LIMIT ?)`,
+        )
+        .bind(cutoff, limit, Date.parse(at), limit, Date.parse(at), limit, Date.parse(at), limit),
     ]);
     return results[1].meta.changes;
   }

@@ -465,3 +465,24 @@ test("D1 polls keep an acknowledgement beside its final in stage order until del
     db.sqlite.close();
   }
 });
+
+test("Gather privacy migration strips earlier plaintext and sweep expires text-free receipts", async () => {
+  const db = database();
+  try {
+    db.sqlite
+      .prepare(
+        "INSERT INTO relay_records(owner,kind,id,value,expires_at) VALUES ('gather:legacy','gather-job','old',?,1)",
+      )
+      .run(JSON.stringify({ text: "old private question", status: "unknown", until: 1 }));
+    const { readFileSync } = await import("node:fs");
+    db.sqlite.exec(readFileSync(new URL("../drizzle/0004_gather_job_privacy.sql", import.meta.url), "utf8"));
+    const row = db.sqlite.prepare("SELECT * FROM relay_records WHERE id='old'").get();
+    assert.ok(!row.value.includes("old private question"));
+    assert.ok(row.expires_at > Date.now() + 60 * 86400000);
+    const future = new Date(Date.now() + 63 * 86400000).toISOString();
+    await new D1Store(db).sweepExpired(future, 100, future);
+    assert.equal(db.sqlite.prepare("SELECT count(*) AS n FROM relay_records WHERE kind='gather-job'").get().n, 0);
+  } finally {
+    db.sqlite.close();
+  }
+});

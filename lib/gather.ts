@@ -7,7 +7,7 @@ export function gatherConfiguration(origin: string, trusted: { lensOrigin?: stri
   const exactOrigin = (value?: string) => {
     if (!value) throw new RelayError(503, "Gather deployment is not configured");
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.origin !== value || url.username || url.password)
+    if (url.protocol !== "https:" || url.origin !== value || url.username || url.password || url.hostname.endsWith("."))
       throw new RelayError(503, "Invalid Gather deployment configuration");
     return value;
   };
@@ -379,7 +379,8 @@ export class Gather {
     let remoteRevocation: "unavailable" | "failed" | "revoked" | "not_needed" = row ? "unavailable" : "not_needed";
     if (row) {
       try {
-        session = { value: await this.open<Session>(owner, row.value) };
+        const value = await this.open<Session>(owner, row.value);
+        if ((value.provider ?? GATHER) === this.provider) session = { value };
       } catch {
         /* Cookie proof still authorizes local cleanup of this owner only. */
       }

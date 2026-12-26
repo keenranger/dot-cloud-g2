@@ -1247,6 +1247,63 @@ test("Gather configuration metadata and UI link use only the trusted deployment 
     assert.equal((await get("https://lens-test.example", "client")).status, 503);
     assert.equal((await get("https://hey-dots-g2.keenranger.chatgpt.site", "client")).status, 200);
   } finally {
-    globalThis.__relayTestEnv = trusted;
+    Object.assign(globalThis.__relayTestEnv, trusted);
+  }
+});
+
+test("configured TEST disconnect never revokes a copied foreign session but still revokes its own provider", async () => {
+  const route = await import("../app/api/gather/[action]/route.ts"),
+    { Gather, GATHER, sessionOwner } = await import("../lib/gather.ts"),
+    { D1Store } = await import("../lib/relay/store.ts"),
+    { TestRelay } = await import("./helpers/relay.mjs"),
+    { importPairingSecret } = await import("../lib/relay/core.ts");
+  const db = database(),
+    store = new D1Store(db),
+    relay = new TestRelay(store),
+    cookie = "f".repeat(64),
+    owner = await sessionOwner(cookie),
+    origin = "https://lens-test.example",
+    provider = "https://gather-test.example",
+    previousFetch = globalThis.fetch,
+    calls = [];
+  globalThis.__relayTestEnv.DB = db;
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    return new Response();
+  };
+  const seed = async (selectedProvider) => {
+    const g = new Gather(store, importPairingSecret(testPairingSecret), fetch, Date.now, selectedProvider);
+    await g.connect(owner, { access_token: "synthetic", refresh_token: "synthetic-r", expires_in: 3600 }, "lens");
+    return relay.authenticate((await relay.pair((await relay.pairing(owner)).code)).token);
+  };
+  const disconnect = () =>
+    route.POST(
+      new Request(origin + "/api/gather/disconnect", {
+        method: "POST",
+        headers: { Origin: origin, Cookie: "__Host-lens_gather_session=" + cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ retention: "keep", confirm: "disconnect" }),
+      }),
+      { params: Promise.resolve({ action: "disconnect" }) },
+    );
+  try {
+    await seed(GATHER);
+    assert.equal((await store.list(owner, "device")).length, 1, "positive foreign device-row control");
+    const result = await disconnect();
+    assert.equal(result.status, 303);
+    assert.match(result.headers.get("location"), /disconnected=unavailable/);
+    assert.deepEqual(calls, [], "TEST must not contact the copied session's provider");
+    assert.equal(await store.get(owner, "gather", "session"), null);
+    assert.equal((await store.list(owner, "device")).length, 0);
+    assert.equal((await store.list(owner, "pairing")).length, 0);
+    await seed(provider);
+    assert.equal((await store.list(owner, "device")).length, 1, "positive matching device-row control");
+    const success = await disconnect();
+    assert.equal(success.status, 303);
+    assert.match(success.headers.get("location"), /disconnected=revoked/);
+    assert.deepEqual(calls, [provider + "/token/revocation"]);
+    assert.equal((await store.list(owner, "device")).length, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    db.sqlite.close();
   }
 });

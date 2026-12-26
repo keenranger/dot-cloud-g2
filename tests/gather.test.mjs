@@ -638,3 +638,68 @@ test("TEST runtime refuses sessions for another provider without making a reques
     f.db.sqlite.close();
   }
 });
+
+test("TEST configuration rejects trailing-dot aliases of LIVE origins", async () => {
+  const { gatherConfiguration, LENS, GATHER } = await import("../lib/gather.ts");
+  const origin = "https://lens-test.example",
+    provider = "https://gather-test.example";
+  for (const providerOrigin of [GATHER + ".", provider + "."])
+    assert.throws(
+      () => gatherConfiguration(origin, { lensOrigin: origin, providerOrigin }),
+      (e) => e.status === 503,
+    );
+  for (const lensOrigin of [LENS + ".", origin + "."])
+    assert.throws(
+      () => gatherConfiguration(lensOrigin, { lensOrigin, providerOrigin: provider }),
+      (e) => e.status === 503,
+    );
+  assert.equal(gatherConfiguration(origin, { lensOrigin: origin, providerOrigin: provider }).provider, provider);
+});
+
+test("TEST disconnect cleans copied credentials locally without revoking another provider", async () => {
+  for (const legacy of [false, true]) {
+    const f = await fixture();
+    try {
+      const a = await f.account("gather:a"),
+        b = await f.account("gather:b");
+      const question = { id: randomUUID(), text: "kept synthetic text" };
+      await f.relay.submit(a, question);
+      if (legacy) {
+        const row = await f.store.get(a.owner, "gather", "session");
+        const value = await f.gather.open(a.owner, row.value);
+        delete value.provider;
+        await f.store.put({ ...row, value: await f.gather.seal(a.owner, value) });
+      }
+      const calls = [],
+        provider = "https://gather-test.example";
+      const testRuntime = new Gather(
+        f.store,
+        importPairingSecret(testPairingSecret),
+        async (url) => {
+          calls.push(url);
+          return new Response();
+        },
+        Date.now,
+        provider,
+      );
+      assert.equal((await f.store.list(a.owner, "device")).length, 1, "positive device-row control");
+      const result = await testRuntime.disconnect(a.owner, f.relay);
+      assert.deepEqual(result, { localDisconnected: true, remoteRevocation: "unavailable" });
+      assert.equal(calls.length, 0, "readable copied credentials must never contact LIVE");
+      assert.equal(await f.store.get(a.owner, "gather", "session"), null);
+      assert.equal((await f.store.list(a.owner, "device")).length, 0);
+      assert.ok(await f.store.get(a.owner, "utterance", question.id), "ordinary disconnect retains text");
+      assert.ok(await f.gather.session(b.owner), "another owner remains connected");
+      assert.equal((await f.store.list(b.owner, "device")).length, 1);
+      await testRuntime.connect(
+        a.owner,
+        { access_token: "synthetic", refresh_token: "synthetic-r", expires_in: 3600 },
+        "lens",
+      );
+      assert.equal((await testRuntime.disconnect(a.owner, f.relay)).remoteRevocation, "revoked");
+      assert.deepEqual(calls, [provider + "/token/revocation"], "matching TEST provider still revokes normally");
+    } finally {
+      f.db.sqlite.close();
+    }
+  }
+});

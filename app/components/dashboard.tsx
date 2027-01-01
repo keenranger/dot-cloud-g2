@@ -27,6 +27,7 @@ import { type Copy, type DeliveryCategory, type Locale, copy as copies } from "@
 
 import { DOT_PLUGIN_URL, PLUGIN_ACCESS_GUIDE_URL } from "@/app/i18n/product";
 import ExternalMcp from "./external-mcp";
+import HeyEven from "./hey-even";
 
 type Status = {
   deviceCount: number;
@@ -671,6 +672,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
                 )}
               </Text>
               <ExternalMcp locale={locale} />
+              <HeyEven locale={locale} disabled={revoking} />
               <details>
                 <summary>{t.nativeConnection}</summary>
                 <Text as="p" color="secondary">

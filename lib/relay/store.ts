@@ -234,10 +234,11 @@ export class D1Store implements Store {
         .prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'device' AND json_extract(value, '$.id') = ?")
         .bind(owner, deviceId)
         .run();
-    // Disconnecting every device also withdraws the connection key, in the same transaction.
+    // All glasses includes dedicated Hey Even credentials and the Lens connection key, atomically.
     else
       await this.db.batch([
         this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'device'").bind(owner),
+        this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'hey-even-device'").bind(owner),
         this.db.prepare("DELETE FROM relay_records WHERE owner = ? AND kind = 'pairing'").bind(owner),
       ]);
   }

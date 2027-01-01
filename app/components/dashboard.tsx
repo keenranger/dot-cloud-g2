@@ -27,6 +27,7 @@ import { type Copy, type DeliveryCategory, type Locale, copy as copies } from "@
 
 import { DOT_PLUGIN_URL, PLUGIN_ACCESS_GUIDE_URL } from "@/app/i18n/product";
 import ExternalMcp from "./external-mcp";
+import HeyEven from "./hey-even";
 
 type Status = {
   deviceCount: number;
@@ -119,6 +120,8 @@ export default function Dashboard({ displayName, locale }: { displayName: string
   // Set when a confirmed create or withdraw settles: the new key's reveal control, the create control, or the warning.
   const focusAfterPairing = useRef<"toggle" | "create" | "prompt" | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [heyEvenCount, setHeyEvenCount] = useState<number | null>(null);
+  const [heyEvenRefresh, setHeyEvenRefresh] = useState(0);
   const [active, setActive] = useState<PairingState>(undefined);
   // The plaintext key, in memory only while the owner has it shown. A ref mirrors it for synchronous checks.
   const [revealed, setRevealedState] = useState<RevealedPairing | null>(null);
@@ -182,6 +185,10 @@ export default function Dashboard({ displayName, locale }: { displayName: string
     const version = ++pairingVersion.current;
     const run = ++refreshVersion.current;
     concealKey();
+    // A visible-tab refresh also resets the one-time credential UI before checking the current account.
+    setStatus(null);
+    setHeyEvenCount(null);
+    setHeyEvenRefresh((current) => current + 1);
     setRefreshing(true);
     let current = false;
     try {
@@ -498,7 +505,10 @@ export default function Dashboard({ displayName, locale }: { displayName: string
           />
         </HStack>
         <div className="connection-summary" role="group" aria-label={t.statusLabel}>
-          <StatusItem label={t.devices} value={status ? t.deviceCount(status.deviceCount) : unavailableStatus} />
+          <StatusItem
+            label={t.devices}
+            value={status && heyEvenCount !== null ? t.deviceCount(status.deviceCount + heyEvenCount) : unavailableStatus}
+          />
           <StatusItem
             label={t.dot}
             value={status ? (status.subscribed ? t.dotSubscribed : t.dotWaiting) : unavailableStatus}
@@ -671,6 +681,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
                 )}
               </Text>
               <ExternalMcp locale={locale} />
+              <HeyEven key={heyEvenRefresh} locale={locale} disabled={revoking} onConnectionsChange={setHeyEvenCount} />
               <details>
                 <summary>{t.nativeConnection}</summary>
                 <Text as="p" color="secondary">
@@ -734,7 +745,7 @@ export default function Dashboard({ displayName, locale }: { displayName: string
           </Card>
         </div>
         <VStack gap={0}>
-          {status && status.deviceCount > 0 && (
+          {status && (heyEvenCount === null || status.deviceCount + heyEvenCount > 0) && (
             <>
               <Divider />
               <HStack gap={4} vAlign="center" hAlign="between" wrap="wrap" paddingBlock={4}>

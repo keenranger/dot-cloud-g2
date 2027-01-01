@@ -4,6 +4,8 @@ import { customAgentHost } from "../../lib/custom-agent/host";
 import { POST as mcp } from "../../app/mcp/route";
 import { POST as revoke } from "../../app/api/devices/revoke/route";
 import { GET as messages } from "../../app/api/device/messages/route";
+import { GET as status } from "../../app/api/status/route";
+import { GET as pairing } from "../../app/api/pairing/route";
 import { HeyEvenCredentials } from "../../lib/custom-agent/credentials";
 const arrivals: string[] = [];
 const authenticate = HeyEvenCredentials.prototype.authenticate;
@@ -26,6 +28,8 @@ export default {
     if (path === "/mcp") return mcp(request);
     if (path === "/api/devices/revoke") return revoke(request);
     if (path === "/api/device/messages") return messages(request);
+    if (path === "/api/status") return status(request);
+    if (path === "/api/pairing") return pairing(request);
     return customAgentHost(request);
   },
 };

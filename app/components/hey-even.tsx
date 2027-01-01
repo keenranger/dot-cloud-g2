@@ -4,7 +4,15 @@ import type { Locale } from "@/lib/locale";
 
 type Connection = { id: string; createdAt: string };
 const endpoint = "/api/hey-even";
-export default function HeyEven({ locale, disabled = false }: { locale: Locale; disabled?: boolean }) {
+export default function HeyEven({
+  locale,
+  disabled = false,
+  onConnectionsChange,
+}: {
+  locale: Locale;
+  disabled?: boolean;
+  onConnectionsChange?: (count: number | null) => void;
+}) {
   const ko = locale === "ko";
   const [connections, setConnections] = useState<Connection[]>([]);
   const [url, setUrl] = useState("");
@@ -25,6 +33,8 @@ export default function HeyEven({ locale, disabled = false }: { locale: Locale; 
     const hide = () => {
       generation.current++;
       setIssued(null);
+      setConnections([]);
+      onConnectionsChange?.(null);
       setBusy(false);
     };
     const refresh = async () => {
@@ -35,13 +45,20 @@ export default function HeyEven({ locale, disabled = false }: { locale: Locale; 
         const next = await read();
         if (mounted && current === generation.current) {
           setConnections(next.connections);
+          onConnectionsChange?.(next.connections.length);
           setUrl(next.chatUrl);
           setReady(true);
+          setNotice("");
         }
       } catch {
-        if (mounted) {
+        if (mounted && current === generation.current) {
           setConnections([]);
-          setNotice(ko ? "로그인과 연결을 다시 확인하세요." : "Check your sign-in and connection.");
+          onConnectionsChange?.(null);
+          setNotice(
+            ko
+              ? "로그인과 연결을 다시 확인하고 페이지를 새로 고쳐 재시도하세요."
+              : "Check your sign-in and connection. Refresh this page to retry.",
+          );
         }
       }
     };
@@ -55,7 +72,7 @@ export default function HeyEven({ locale, disabled = false }: { locale: Locale; 
       window.removeEventListener("pagehide", hide);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [ko, disabled]);
+  }, [ko, disabled, onConnectionsChange]);
   useEffect(() => {
     if (issued) field.current?.focus();
   }, [issued]);
@@ -71,15 +88,25 @@ export default function HeyEven({ locale, disabled = false }: { locale: Locale; 
         cache: "no-store",
         ...(id ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) } : {}),
       });
-      if (!response.ok) throw new Error();
-      const result = (await response.json()) as { id: string; token?: string };
+      if (current !== generation.current) return;
+      const conflict = method === "POST" && response.status === 409;
+      if (!response.ok && !conflict) throw new Error();
+      const result = conflict ? undefined : ((await response.json()) as { id: string; token?: string });
+      if (current !== generation.current) return;
       const state = await read();
       if (current !== generation.current) return;
       setConnections(state.connections);
+      onConnectionsChange?.(state.connections.length);
       setUrl(state.chatUrl);
-      if (method === "POST") {
+      setReady(true);
+      setNotice("");
+      if (conflict) {
+        setNotice(
+          ko ? "기존 Hey Even 전용 자격을 폐기한 후 다시 발급하세요." : "Revoke a Hey Even connection before creating another.",
+        );
+      } else if (method === "POST") {
         if (
-          !result.token ||
+          !result?.token ||
           !/^he_[a-f0-9]{64}$/.test(result.token) ||
           !state.connections.some((item) => item.id === result.id)
         )
@@ -92,6 +119,8 @@ export default function HeyEven({ locale, disabled = false }: { locale: Locale; 
     } catch {
       if (current === generation.current) {
         setIssued(null);
+        setConnections([]);
+        onConnectionsChange?.(null);
         setReady(false);
         setNotice(
           ko

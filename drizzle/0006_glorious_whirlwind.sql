@@ -1,0 +1,1 @@
+CREATE INDEX `relay_gather_session_expiry_idx` ON `relay_records` (`expires_at`) WHERE "relay_records"."kind" = 'gather' AND "relay_records"."id" = 'session';

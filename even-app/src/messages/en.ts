@@ -15,6 +15,10 @@ export interface IdleState {
  * user text and Dot replies are never passed through a catalog.
  */
 export const en = {
+  gatherLimit: "Gather accepts at most 2,000 characters. Split this question before sending.",
+  gatherWaiting: "Question sent. Waiting for the selected agent.",
+  gatherRefused: "The agent refused this question. No answer will arrive.",
+  gatherTimeout: "The answer timed out. Check the original answer again in Gather setup.",
   /** In the language's own name; the language list itself always shows every autonym. */
   languageShown: "Showing the app in English.",
 

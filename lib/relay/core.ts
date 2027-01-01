@@ -17,6 +17,11 @@ export class CallbackEndpointError extends RelayError {
 }
 export type RecordValue = { owner: string; kind: string; id: string; value: string; expires_at: number | null };
 export interface Store {
+  disconnectGather?(owner: string, erasedAt?: string): Promise<void>;
+  expireGatherJobs?(owner: string, deviceId: string, now: number): Promise<void>;
+  pendingGatherJobs?(owner: string, deviceId: string, now: number): Promise<RecordValue[]>;
+  latestGatherJob?(owner: string, deviceId: string): Promise<RecordValue | null>;
+  eraseGatherJobs?(owner: string): Promise<void>;
   get(owner: string, kind: string, id: string): Promise<RecordValue | null>;
   list(owner: string, kind: string, deviceId?: string, cutoff?: string): Promise<RecordValue[]>;
   count(owner: string, kind: string, cutoff?: string): Promise<number>;
@@ -514,6 +519,17 @@ export class Relay {
     if (record && (JSON.parse(record.value) as Destination).url === params.delivery.url)
       await this.store.compareAndDelete(owner, "subscription", "g2", record.value);
     return {};
+  }
+  async validateSubmission(device: Device, input: unknown, allowPending = false) {
+    const params = utteranceInput.parse(input),
+      record = await this.store.get(device.owner, "utterance", params.id);
+    // Gather permits this only after matching the device and text hash of an in-flight claim.
+    if (!record && allowPending && !(await this.store.get(device.owner, "erased-utterance", params.id))) return;
+    if (!record || !this.live(record)) throw new RelayError(410, "Utterance was deleted or expired");
+    const value = JSON.parse(record.value) as Utterance;
+    if (value.deviceId !== device.id || value.text !== params.text)
+      throw new RelayError(409, "Utterance ID already used");
+    return value;
   }
   async submit(device: Device, input: unknown) {
     const parsed = utteranceInput.parse(input);

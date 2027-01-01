@@ -2,6 +2,10 @@ import type { Messages } from "./en.ts";
 
 /** Simplified Chinese. */
 export const zh: Messages = {
+  gatherLimit: "Gather 问题最多2,000个字符。请拆分后发送。",
+  gatherWaiting: "问题已发送，正在等待所选智能体回答。",
+  gatherRefused: "智能体拒绝了此问题，不会有回答。",
+  gatherTimeout: "等待回答已超时。请在 Gather 设置中重新检查原回答。",
   languageShown: "应用现以简体中文显示。",
 
   idle(state, app) {
